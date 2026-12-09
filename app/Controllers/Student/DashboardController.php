@@ -98,6 +98,9 @@ final class DashboardController extends Controller
     public function readAll(): void
     {
         Database::update('notifications', ['read_at' => now()], 'user_id = :u AND read_at IS NULL', ['u' => Auth::id()]);
+        if (Response::isAjax()) {
+            Response::json(['ok' => true]);
+        }
         $this->redirect('/espace/notifications', 'Toutes les notifications sont marquées comme lues.');
     }
 }

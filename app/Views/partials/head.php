@@ -9,4 +9,8 @@
 <link rel="stylesheet" href="<?= e(asset('vendor/fontawesome/css/all.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('vendor/aos.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+<?php foreach (($extraCss ?? []) as $css): ?>
+<link rel="stylesheet" href="<?= e(asset($css)) ?>">
+<?php endforeach; ?>
+<link rel="stylesheet" href="<?= e(asset('css/ui.css')) ?>">
 <script src="<?= e(asset('js/theme.js')) ?>"></script>

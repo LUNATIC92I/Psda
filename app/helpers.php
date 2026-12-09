@@ -60,6 +60,24 @@ function fr_date(?string $date, bool $withTime = false): string
     return $withTime ? $out . ' à ' . $d->format('H\hi') : $out;
 }
 
+/** Relative French date for activity feeds ("il y a 3 h"), with the full date beyond a week. */
+function fr_ago(?string $date): string
+{
+    if (!$date) {
+        return '';
+    }
+    $ts = strtotime($date . (strlen($date) > 10 ? ' UTC' : ''));
+    $d = time() - $ts;
+    return match (true) {
+        $d < 60 => "à l'instant",
+        $d < 3600 => 'il y a ' . intdiv($d, 60) . ' min',
+        $d < 86400 => 'il y a ' . intdiv($d, 3600) . ' h',
+        $d < 172800 => 'hier',
+        $d < 604800 => 'il y a ' . intdiv($d, 86400) . ' jours',
+        default => fr_date($date),
+    };
+}
+
 function client_ip(): string
 {
     // Only trust X-Forwarded-For when explicitly configured behind a known proxy.

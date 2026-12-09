@@ -21,6 +21,7 @@ final class DashboardController extends Controller
             'byCourse' => Reports::enrollmentsByCourse(),
             'pendingApps' => Auth::can('applications.manage') ? Database::all('SELECT a.id, a.number, a.first_name, a.last_name, a.status, a.created_at, c.title FROM applications a JOIN courses c ON c.id = a.course_id WHERE a.status IN ("under_review","payment_pending") ORDER BY a.id DESC LIMIT 6') : [],
             'dueSoon' => Auth::can('billing.view') ? Database::all('SELECT i.*, u.first_name, u.last_name, s.renewal_mode FROM subscription_installments i JOIN subscriptions s ON s.id = i.subscription_id JOIN users u ON u.id = s.user_id WHERE i.status IN ("scheduled","pending","failed") AND i.sequence > 1 ORDER BY i.due_date LIMIT 6') : [],
+            'recent' => \App\Services\ActivityFeed::recent(10, $includeTest),
             'includeTest' => $includeTest,
             'pageTitle' => 'Tableau de bord',
         ], 'dashboard');

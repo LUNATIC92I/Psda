@@ -25,9 +25,24 @@
   });
 
   /* Toasts ------------------------------------------------------------ */
+  const ICONS = { success: 'fa-solid fa-circle-check', error: 'fa-solid fa-circle-exclamation', info: 'fa-solid fa-circle-info', warning: 'fa-solid fa-triangle-exclamation' };
+  const TITLES = { success: 'Opération réussie', error: 'Action impossible', info: 'Information', warning: 'Attention' };
+  const toastZone = () => $('#toasts') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'toasts', className: 'toast-zone' }));
+  const decorate = (t, type, ttl) => {
+    if (t.dataset.decorated) return;
+    t.dataset.decorated = '1';
+    const text = Array.from(t.childNodes).filter(n => n.nodeType === 3 || !n.matches?.('button')).map(n => n.textContent).join('').trim();
+    Array.from(t.childNodes).forEach(n => { if (n.nodeType === 3) n.remove(); });
+    const body = document.createElement('div');
+    body.className = 'toast__body';
+    body.innerHTML = `<i class="toast__icon ${ICONS[type] || ICONS.info}" aria-hidden="true"></i><div><strong class="toast__title"></strong><p class="toast__msg"></p></div>`;
+    $('.toast__title', body).textContent = TITLES[type] || TITLES.info;
+    $('.toast__msg', body).textContent = text;
+    t.prepend(body);
+    if (ttl) { const bar = document.createElement('span'); bar.className = 'toast__bar'; bar.style.animationDuration = ttl + 'ms'; t.appendChild(bar); }
+  };
   const PSDA = window.PSDA = {
     toast(message, type = 'info', ttl = 5000) {
-      const zone = $('#toasts') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'toasts', className: 'toast-zone' }));
       const t = document.createElement('div');
       t.className = `toast toast--${type}`;
       t.setAttribute('role', type === 'error' ? 'alert' : 'status');
@@ -36,9 +51,36 @@
       b.type = 'button'; b.setAttribute('aria-label', 'Fermer'); b.innerHTML = '&times;';
       b.addEventListener('click', () => close(t));
       t.appendChild(b);
-      zone.appendChild(t);
-      requestAnimationFrame(() => t.classList.add('is-in'));
-      if (ttl) setTimeout(() => close(t), ttl);
+      decorate(t, type, ttl);
+      toastZone().appendChild(t);
+      requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('is-in')));
+      if (ttl) armToast(t, ttl);
+      return t;
+    },
+    /* Elegant confirmation; resolves to true or false. Falls back to the browser dialog. */
+    confirm(message, { title = 'Confirmer l\'opération', ok = 'Confirmer', cancel = 'Annuler', danger = false } = {}) {
+      const d = document.createElement('dialog');
+      if (typeof d.showModal !== 'function') return Promise.resolve(window.confirm(message));
+      d.className = 'modal confirm' + (danger ? ' confirm--danger' : '');
+      d.setAttribute('aria-labelledby', 'confirm-title');
+      d.innerHTML = `<div class="confirm__icon" aria-hidden="true"><i class="${danger ? 'fa-solid fa-triangle-exclamation' : 'fa-regular fa-circle-question'}"></i></div>
+        <h2 class="confirm__title" id="confirm-title"></h2><p class="confirm__msg"></p>
+        <div class="confirm__actions"><button type="button" class="btn btn--small" data-no></button><button type="button" class="btn btn--small btn--solid${danger ? ' btn--danger' : ''}" data-yes></button></div>`;
+      $('.confirm__title', d).textContent = title;
+      $('.confirm__msg', d).textContent = message;
+      $('[data-no]', d).textContent = cancel;
+      $('[data-yes]', d).textContent = ok;
+      document.body.appendChild(d);
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = (v) => { if (done) return; done = true; d.classList.add('is-closing'); setTimeout(() => { d.close(); d.remove(); }, reduced ? 0 : 180); resolve(v); };
+        $('[data-yes]', d).addEventListener('click', () => finish(true));
+        $('[data-no]', d).addEventListener('click', () => finish(false));
+        d.addEventListener('cancel', (e) => { e.preventDefault(); finish(false); });
+        d.addEventListener('click', (e) => { if (e.target === d) finish(false); });
+        d.showModal();
+        $(danger ? '[data-no]' : '[data-yes]', d).focus();
+      });
     },
     async post(url, data = {}) {
       const body = new FormData();
@@ -50,10 +92,20 @@
       return json;
     }
   };
-  const close = (t) => { t.classList.remove('is-in'); setTimeout(() => t.remove(), 500); };
+  const close = (t) => { if (t.dataset.closing) return; t.dataset.closing = '1'; t.classList.remove('is-in'); t.classList.add('is-out'); setTimeout(() => t.remove(), reduced ? 0 : 450); };
+  /* Auto-dismiss pauses while the pointer or keyboard focus is on the toast. */
+  function armToast(t, ttl) {
+    let left = ttl, start = Date.now(), timer = setTimeout(() => close(t), left);
+    const pause = () => { clearTimeout(timer); left -= Date.now() - start; t.classList.add('is-paused'); };
+    const resume = () => { start = Date.now(); clearTimeout(timer); timer = setTimeout(() => close(t), Math.max(800, left)); t.classList.remove('is-paused'); };
+    t.addEventListener('mouseenter', pause); t.addEventListener('mouseleave', resume);
+    t.addEventListener('focusin', pause); t.addEventListener('focusout', resume);
+  }
   $$('[data-toast]').forEach((t, i) => {
-    setTimeout(() => t.classList.add('is-in'), 300 + i * 120);
-    setTimeout(() => close(t), 7000 + i * 500);
+    const type = (t.className.match(/toast--(\w+)/) || [])[1] || 'info';
+    decorate(t, type, 7000);
+    setTimeout(() => t.classList.add('is-in'), 250 + i * 140);
+    setTimeout(() => armToast(t, 7000), 250 + i * 140);
     t.querySelector('[data-toast-close]')?.addEventListener('click', () => close(t));
   });
 
@@ -65,7 +117,9 @@
   setThemeIcon();
   $$('[data-theme-toggle]').forEach(btn => btn.addEventListener('click', () => {
     const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
+    const root = document.documentElement;
+    if (!reduced) { root.classList.add('theme-anim'); clearTimeout(root._themeT); root._themeT = setTimeout(() => root.classList.remove('theme-anim'), 650); }
+    root.setAttribute('data-theme', next);
     try { localStorage.setItem('psda-theme', next); } catch (e) {}
     setThemeIcon();
     document.dispatchEvent(new CustomEvent('psda:theme', { detail: next }));
@@ -147,11 +201,12 @@
       if (!en.isIntersecting) return;
       io.unobserve(en.target);
       const el = en.target; const end = parseInt(el.dataset.count, 10) || 0;
-      if (reduced) { el.textContent = end.toLocaleString('fr-FR'); return; }
-      const t0 = performance.now(); const d = 1600;
+      const fmt = (v) => v.toLocaleString('fr-FR') + (el.dataset.format === 'money' ? '\u00A0FCFA' : '');
+      if (reduced || !end) { el.textContent = fmt(end); return; }
+      const t0 = performance.now(); const d = end < 10 ? 900 : 1600;
       const step = now => {
         const p = Math.min(1, (now - t0) / d); const eased = 1 - Math.pow(1 - p, 4);
-        el.textContent = Math.round(end * eased).toLocaleString('fr-FR');
+        el.textContent = fmt(Math.round(end * eased));
         if (p < 1) requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
@@ -177,9 +232,32 @@
   });
 
   /* Confirmation for destructive actions ------------------------------ */
+  /* The form is resubmitted with its original submitter once the user has confirmed. */
   $$('form[data-confirm]').forEach(f => f.addEventListener('submit', e => {
-    if (!window.confirm(f.dataset.confirm)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    if (f.dataset.confirmed === '1') { delete f.dataset.confirmed; return; }
+    e.preventDefault(); e.stopImmediatePropagation();
+    const submitter = e.submitter || null;
+    const label = ((submitter && submitter.textContent) || '').trim() || (submitter && submitter.getAttribute('aria-label')) || '';
+    const danger = /supprim|révoqu|résili|refus|suspend|annul|retir/i.test(label + ' ' + f.dataset.confirm);
+    PSDA.confirm(f.dataset.confirm, { danger, ok: label && label.length < 40 ? label : 'Confirmer', title: danger ? 'Action sensible' : 'Confirmer l\'opération' }).then(ok => {
+      if (!ok) return;
+      f.dataset.confirmed = '1';
+      if (typeof f.requestSubmit === 'function') f.requestSubmit(submitter && submitter.form === f ? submitter : undefined); else f.submit();
+    });
   }));
+
+  /* Saving indicator on every POST form; never blocks: the button is restored if the page stays. */
+  document.addEventListener('submit', (e) => {
+    const f = e.target;
+    if (e.defaultPrevented || !(f instanceof HTMLFormElement) || f.method.toLowerCase() !== 'post' || f.target) return;
+    const btn = (e.submitter && e.submitter.form === f) ? e.submitter : f.querySelector('[type="submit"]');
+    if (!btn || btn.classList.contains('is-loading')) return;
+    btn.classList.add('is-loading'); btn.setAttribute('aria-busy', 'true');
+    if (!btn.querySelector('.spinner')) btn.insertAdjacentHTML('beforeend', ' <span class="spinner" aria-hidden="true"></span>');
+    const restore = () => { btn.classList.remove('is-loading'); btn.removeAttribute('aria-busy'); btn.querySelector('.spinner')?.remove(); };
+    setTimeout(restore, 12000);
+    window.addEventListener('pageshow', restore, { once: true });
+  });
 
   /* Form validation --------------------------------------------------- */
   const messages = {
@@ -242,8 +320,6 @@
     });
     form.addEventListener('submit', e => {
       if (!validateScope(form)) { e.preventDefault(); PSDA.toast('Certains champs doivent être corrigés.', 'error'); return; }
-      const btn = form.querySelector('[type="submit"]');
-      if (btn && form.method.toLowerCase() === 'post') { btn.classList.add('is-loading'); btn.insertAdjacentHTML('beforeend', ' <span class="spinner" aria-hidden="true"></span>'); }
     });
   });
 
@@ -275,8 +351,9 @@
       const item = btn.closest('[data-notification]');
       item?.classList.remove('is-unread');
       btn.remove();
-      const c = $('[data-unread-count]');
-      if (c) { const n = Math.max(0, parseInt(c.textContent, 10) - 1); c.textContent = n; if (!n) c.hidden = true; }
+      $$('[data-unread-count], [data-bell-count]').forEach((c) => { const n = Math.max(0, parseInt(c.textContent, 10) - 1); c.textContent = n; if (!n) c.hidden = true; });
+      $$('[data-mark-read="' + CSS.escape(btn.dataset.markRead) + '"]').forEach((other) => { other.closest('[data-notification]')?.classList.remove('is-unread'); other.remove(); });
+      PSDA.toast('Notification marquée comme lue.', 'success', 2500);
     } catch (e) { PSDA.toast(e.message, 'error'); }
   }));
 

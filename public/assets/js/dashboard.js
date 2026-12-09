@@ -3,12 +3,19 @@
   'use strict';
   const side = document.getElementById('side');
   const scrim = document.querySelector('.side__scrim');
-  document.querySelectorAll('[data-side-toggle]').forEach(b => b.addEventListener('click', () => {
-    const open = !side.classList.contains('is-open');
+  const burger = document.querySelector('.dash__burger');
+  const setSide = (open) => {
     side.classList.toggle('is-open', open);
     scrim.classList.toggle('is-open', open);
-    document.querySelector('.dash__burger')?.setAttribute('aria-expanded', String(open));
-  }));
+    burger?.setAttribute('aria-expanded', String(open));
+    document.body.classList.toggle('is-locked', open);
+    if (open) side.querySelector('.side__nav a')?.focus({ preventScroll: true });
+    else if (document.activeElement && side.contains(document.activeElement)) burger?.focus({ preventScroll: true });
+  };
+  document.querySelectorAll('[data-side-toggle]').forEach(b => b.addEventListener('click', () => setSide(!side.classList.contains('is-open'))));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && side.classList.contains('is-open')) setSide(false); });
+  side.querySelectorAll('.side__nav a').forEach(a => a.addEventListener('click', () => { if (side.classList.contains('is-open')) setSide(false); }));
+  window.matchMedia('(min-width: 901px)').addEventListener('change', (m) => { if (m.matches) setSide(false); });
 
   document.querySelectorAll('[data-progress-bar]').forEach(b => {
     const w = b.dataset.progressBar; b.style.width = '0%';
@@ -22,11 +29,14 @@
   const build = () => {
     charts.forEach(c => c.destroy()); charts.length = 0;
     const p = palette();
-    Chart.defaults.font.family = '"Times New Roman", Times, serif';
+    Chart.defaults.font.family = css('--ui-font') || '"Times New Roman", Times, serif';
+    Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: document.documentElement.dataset.theme === 'dark' ? '#F4F0E7' : '#14263D', titleColor: document.documentElement.dataset.theme === 'dark' ? '#14263D' : '#F4F0E7', bodyColor: document.documentElement.dataset.theme === 'dark' ? '#252525' : '#EAE4D6', borderColor: '#A98752', borderWidth: 1, padding: 12, cornerRadius: 2, displayColors: true, boxPadding: 4, caretSize: 6, titleFont: { weight: '600' } });
+    Chart.defaults.plugins.legend.labels.usePointStyle = true;
     Chart.defaults.font.size = 13;
     Chart.defaults.color = p.text;
     Chart.defaults.borderColor = p.line;
-    document.querySelectorAll('canvas[data-chart]').forEach(cv => {
+    const make = (cv) => {
+      Chart.getChart(cv)?.destroy();
       const cfg = JSON.parse(cv.dataset.chart);
       const onDark = !!cv.closest('.panel--ink, .panel--green');
       const colors = onDark ? [p.bronze, '#F4F0E7', p.stone] : [p.ink, p.bronze, p.green, p.stone];
@@ -52,9 +62,18 @@
         },
       }, cfg.options || {});
       if (cfg.type === 'doughnut') cfg.options.cutout = '72%';
+      if (cfg.type !== 'doughnut') cfg.options.interaction = { mode: 'index', intersect: false };
       charts.push(new Chart(cv, cfg));
-    });
+      cv.closest('.chart-box')?.classList.add('is-drawn');
+    };
+    /* Charts are drawn when they scroll into view, so their entrance animation is actually seen. */
+    const canvases = Array.from(document.querySelectorAll('canvas[data-chart]'));
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches || drawnOnce) { canvases.forEach(make); return; }
+    const io = new IntersectionObserver((entries) => entries.forEach((en) => { if (en.isIntersecting) { io.unobserve(en.target); make(en.target); } }), { threshold: .25 });
+    canvases.forEach((cv) => io.observe(cv));
+    drawnOnce = true;
   };
+  let drawnOnce = false;
   build();
   document.addEventListener('psda:theme', () => setTimeout(build, 50));
 })();
