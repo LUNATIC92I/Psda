@@ -1,0 +1,100 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Database;
+use App\Core\HttpException;
+
+final class HomeController extends Controller
+{
+    public static function catalogueData(): array
+    {
+        $modules = Database::all('SELECT m.*, (SELECT COUNT(*) FROM lessons l WHERE l.module_id = m.id AND l.status = "published") AS lesson_count FROM modules m WHERE m.status = "published" ORDER BY m.number');
+        $courses = Database::all('SELECT * FROM courses WHERE status = "published" ORDER BY position');
+        foreach ($courses as &$c) {
+            $c['modules'] = Database::all('SELECT m.number, m.title, m.slug FROM course_modules cm JOIN modules m ON m.id = cm.module_id WHERE cm.course_id = ? ORDER BY cm.position', [$c['id']]);
+        }
+        return [$modules, $courses];
+    }
+
+    public function home(): void
+    {
+        [$modules, $courses] = self::catalogueData();
+        $stats = [
+            'modules' => count($modules),
+            'hours' => (int) array_sum(array_column($modules, 'duration_hours')),
+            'lessons' => (int) array_sum(array_column($modules, 'lesson_count')),
+        ];
+        $this->view('public/home', [
+            'modules' => $modules, 'courses' => $courses, 'stats' => $stats, 'intro' => true,
+            'price' => (int) ($courses[0]['price_per_quarter'] ?? 360000),
+        ]);
+    }
+
+    public function catalogue(): void
+    {
+        [$modules, $courses] = self::catalogueData();
+        $this->view('public/catalogue', ['modules' => $modules, 'courses' => $courses, 'pageTitle' => 'Formations']);
+    }
+
+    public function module(string $slug): void
+    {
+        $m = Database::one('SELECT m.*, CONCAT(u.first_name, " ", u.last_name) AS trainer_name, t.title AS trainer_title FROM modules m LEFT JOIN trainers t ON t.id = m.trainer_id LEFT JOIN users u ON u.id = t.user_id WHERE m.slug = ? AND m.status = "published"', [$slug]);
+        $this->notFoundUnless($m);
+        $lessons = Database::all('SELECT title, duration_minutes, is_restricted FROM lessons WHERE module_id = ? AND status = "published" ORDER BY position', [$m['id']]);
+        $courses = Database::all('SELECT c.title, c.slug, c.duration_months FROM course_modules cm JOIN courses c ON c.id = cm.course_id WHERE cm.module_id = ? AND c.status = "published" ORDER BY c.position', [$m['id']]);
+        $assessment = Database::one('SELECT title, pass_mark, duration_minutes FROM assessments WHERE module_id = ? AND status = "published" LIMIT 1', [$m['id']]);
+        $siblings = Database::all('SELECT number, title, slug FROM modules WHERE status = "published" ORDER BY number');
+        $this->view('public/module', compact('m', 'lessons', 'courses', 'assessment', 'siblings') + ['pageTitle' => $m['title']]);
+    }
+
+    public function department(string $slug): void
+    {
+        $map = ['presidential-security' => 'security', 'diplomatic-protocol' => 'protocol'];
+        if (!isset($map[$slug])) {
+            throw new HttpException(404);
+        }
+        $dept = $map[$slug];
+        $modules = Database::all('SELECT * FROM modules WHERE department = ? AND status = "published" ORDER BY number', [$dept]);
+        $course = Database::one('SELECT * FROM courses WHERE slug = ? AND status = "published"', [$slug]);
+        $this->view('public/department', ['dept' => $dept, 'modules' => $modules, 'course' => $course, 'pageTitle' => $dept === 'security' ? 'Département Presidential Security' : 'Département Diplomatic Protocol']);
+    }
+
+    public function academy(): void
+    {
+        $trainers = Database::all('SELECT t.title, t.specialty, CONCAT(u.first_name, " ", u.last_name) AS name FROM trainers t JOIN users u ON u.id = t.user_id WHERE t.status = "active" ORDER BY t.id');
+        $this->view('public/academy', ['trainers' => $trainers, 'pageTitle' => 'L\'Académie']);
+    }
+
+    public function legal(string $slug): void
+    {
+        $pages = [
+            'conditions-generales' => 'Conditions générales',
+            'confidentialite' => 'Politique de confidentialité',
+            'paiements' => 'Paiements et renouvellement trimestriel',
+            'mentions-legales' => 'Mentions légales',
+        ];
+        if (!isset($pages[$slug])) {
+            throw new HttpException(404);
+        }
+        $this->view('public/legal', ['slug' => $slug, 'title' => $pages[$slug], 'pageTitle' => $pages[$slug], 'pages' => $pages]);
+    }
+
+    public function verifyForm(): void
+    {
+        $code = strtoupper(preg_replace('/[^A-Za-z0-9-]/', '', (string) ($_GET['code'] ?? '')));
+        if ($code !== '') {
+            \App\Core\Response::redirect('/verification/' . $code);
+        }
+        $this->view('public/verify', ['cert' => null, 'searched' => false, 'pageTitle' => 'Vérification d\'un certificat']);
+    }
+
+    public function verify(string $code): void
+    {
+        $code = strtoupper($code);
+        $cert = Database::one('SELECT * FROM certificates WHERE verification_code = ? OR number = ?', [$code, $code]);
+        \App\Core\Audit::log('certificate.verified', 'certificate', $cert['id'] ?? null, ['code' => mb_substr($code, 0, 40), 'found' => (bool) $cert]);
+        $this->view('public/verify', ['cert' => $cert, 'searched' => true, 'code' => $code, 'pageTitle' => 'Vérification d\'un certificat']);
+    }
+}

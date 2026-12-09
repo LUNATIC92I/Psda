@@ -1,0 +1,123 @@
+<?php
+declare(strict_types=1);
+
+use App\Controllers\HomeController;
+use App\Controllers\AuthController;
+use App\Controllers\ApplicationController;
+use App\Controllers\PaymentController;
+use App\Controllers\Student;
+use App\Controllers\Admin;
+
+/** @var App\Core\Router $router */
+
+// Public site
+$router->get('/', [HomeController::class, 'home']);
+$router->get('/formations', [HomeController::class, 'catalogue']);
+$router->get('/formations/{slug}', [HomeController::class, 'module']);
+$router->get('/departements/{slug}', [HomeController::class, 'department']);
+$router->get('/academie', [HomeController::class, 'academy']);
+$router->get('/informations/{slug}', [HomeController::class, 'legal']);
+$router->get('/verification', [HomeController::class, 'verifyForm']);
+$router->get('/verification/{code}', [HomeController::class, 'verify']);
+
+// Application & first payment
+$router->get('/inscription', [ApplicationController::class, 'form']);
+$router->post('/inscription', [ApplicationController::class, 'submit']);
+$router->get('/inscription/paiement/{number}', [ApplicationController::class, 'payment'], ['auth']);
+$router->post('/inscription/paiement/{number}', [ApplicationController::class, 'pay'], ['auth']);
+
+// Payments
+$router->get('/paiement/retour/{reference}', [PaymentController::class, 'return']);
+$router->webhook('/webhooks/{provider}', [PaymentController::class, 'webhook']);
+$router->get('/paiement/test/{reference}', [PaymentController::class, 'sandbox'], ['auth']);
+$router->post('/paiement/test/{reference}', [PaymentController::class, 'sandboxDecide'], ['auth']);
+
+// Authentication
+$router->get('/connexion', [AuthController::class, 'loginForm'], ['guest']);
+$router->post('/connexion', [AuthController::class, 'login'], ['guest']);
+$router->post('/deconnexion', [AuthController::class, 'logout']);
+$router->get('/mot-de-passe', [AuthController::class, 'forgotForm'], ['guest']);
+$router->post('/mot-de-passe', [AuthController::class, 'forgot'], ['guest']);
+$router->get('/mot-de-passe/{token}', [AuthController::class, 'resetForm'], ['guest']);
+$router->post('/mot-de-passe/{token}', [AuthController::class, 'reset'], ['guest']);
+
+// Student area
+$router->get('/espace', [Student\DashboardController::class, 'index'], ['student']);
+$router->get('/espace/profil', [Student\DashboardController::class, 'profile'], ['student']);
+$router->post('/espace/profil', [Student\DashboardController::class, 'updateProfile'], ['student']);
+$router->post('/espace/profil/mot-de-passe', [Student\DashboardController::class, 'password'], ['student']);
+$router->get('/espace/notifications', [Student\DashboardController::class, 'notifications'], ['student']);
+$router->post('/espace/notifications/{id}/lue', [Student\DashboardController::class, 'readNotification'], ['auth']);
+$router->post('/espace/notifications/tout-lire', [Student\DashboardController::class, 'readAll'], ['auth']);
+$router->get('/espace/formations', [Student\LearningController::class, 'courses'], ['student']);
+$router->get('/espace/modules/{slug}', [Student\LearningController::class, 'module'], ['student']);
+$router->get('/espace/lecons/{id}', [Student\LearningController::class, 'lesson'], ['student']);
+$router->get('/espace/lecons/{id}/fichier', [Student\LearningController::class, 'lessonFile'], ['student']);
+$router->post('/espace/lecons/{id}/terminer', [Student\LearningController::class, 'completeLesson'], ['student']);
+$router->get('/espace/evaluations', [Student\LearningController::class, 'assessments'], ['student']);
+$router->get('/espace/evaluations/{id}', [Student\LearningController::class, 'assessment'], ['student']);
+$router->post('/espace/evaluations/{id}', [Student\LearningController::class, 'submitAssessment'], ['student']);
+$router->get('/espace/resultats', [Student\LearningController::class, 'results'], ['student']);
+$router->get('/espace/calendrier', [Student\LearningController::class, 'calendar'], ['student']);
+$router->get('/espace/paiements', [Student\BillingController::class, 'payments'], ['student']);
+$router->get('/espace/factures/{number}', [Student\BillingController::class, 'invoice'], ['auth']);
+$router->get('/espace/abonnement', [Student\BillingController::class, 'subscription'], ['student']);
+$router->post('/espace/abonnement/echeances/{id}/payer', [Student\BillingController::class, 'payInstallment'], ['student']);
+$router->post('/espace/abonnement/resilier', [Student\BillingController::class, 'cancel'], ['student']);
+$router->post('/espace/abonnement/reprendre', [Student\BillingController::class, 'resume'], ['student']);
+$router->post('/espace/abonnement/manuel', [Student\BillingController::class, 'disableAuto'], ['student']);
+$router->get('/espace/certificats', [Student\DocumentController::class, 'certificates'], ['student']);
+$router->get('/espace/certificats/{number}', [Student\DocumentController::class, 'certificate'], ['auth']);
+$router->get('/espace/carte', [Student\DocumentController::class, 'card'], ['student']);
+
+// Administration
+$router->get('/admin', [Admin\DashboardController::class, 'index'], ['staff']);
+$router->get('/admin/rapports', [Admin\DashboardController::class, 'reports'], ['staff', 'perm:reports.view']);
+$router->get('/admin/candidatures', [Admin\ApplicationController::class, 'index'], ['staff', 'perm:applications.manage']);
+$router->get('/admin/candidatures/{id}', [Admin\ApplicationController::class, 'show'], ['staff', 'perm:applications.manage']);
+$router->post('/admin/candidatures/{id}/decision', [Admin\ApplicationController::class, 'decide'], ['staff', 'perm:applications.manage']);
+$router->get('/admin/documents/{id}', [Admin\ApplicationController::class, 'document'], ['staff', 'perm:applications.manage']);
+$router->get('/admin/etudiants', [Admin\StudentController::class, 'index'], ['staff', 'perm:students.view']);
+$router->get('/admin/etudiants/{id}', [Admin\StudentController::class, 'show'], ['staff', 'perm:students.view']);
+$router->post('/admin/etudiants/{id}/statut', [Admin\StudentController::class, 'toggle'], ['staff', 'perm:students.manage']);
+$router->get('/admin/formateurs', [Admin\TrainerController::class, 'index'], ['staff', 'perm:trainers.manage']);
+$router->post('/admin/formateurs', [Admin\TrainerController::class, 'store'], ['staff', 'perm:trainers.manage']);
+$router->post('/admin/formateurs/{id}', [Admin\TrainerController::class, 'update'], ['staff', 'perm:trainers.manage']);
+$router->get('/admin/formateurs/{id}/carte', [Admin\TrainerController::class, 'card'], ['staff', 'perm:trainers.manage']);
+$router->get('/admin/formations', [Admin\CourseController::class, 'index'], ['staff', 'perm:courses.manage']);
+$router->post('/admin/formations/{id}', [Admin\CourseController::class, 'updateCourse'], ['staff', 'perm:courses.manage']);
+$router->get('/admin/modules/{id}', [Admin\CourseController::class, 'module'], ['staff', 'perm:courses.manage']);
+$router->post('/admin/modules', [Admin\CourseController::class, 'createModule'], ['staff', 'perm:courses.manage']);
+$router->post('/admin/modules/{id}', [Admin\CourseController::class, 'updateModule'], ['staff', 'perm:courses.manage']);
+$router->post('/admin/modules/{id}/lecons', [Admin\CourseController::class, 'storeLesson'], ['staff', 'perm:courses.manage']);
+$router->post('/admin/lecons/{id}', [Admin\CourseController::class, 'updateLesson'], ['staff', 'perm:courses.manage']);
+$router->post('/admin/lecons/{id}/supprimer', [Admin\CourseController::class, 'deleteLesson'], ['staff', 'perm:courses.manage']);
+$router->get('/admin/calendrier', [Admin\CourseController::class, 'sessions'], ['staff', 'perm:courses.manage']);
+$router->post('/admin/calendrier', [Admin\CourseController::class, 'storeSession'], ['staff', 'perm:courses.manage']);
+$router->post('/admin/calendrier/{id}/supprimer', [Admin\CourseController::class, 'deleteSession'], ['staff', 'perm:courses.manage']);
+$router->get('/admin/evaluations', [Admin\AssessmentController::class, 'index'], ['staff', 'perm:assessments.manage']);
+$router->post('/admin/evaluations', [Admin\AssessmentController::class, 'store'], ['staff', 'perm:assessments.manage']);
+$router->get('/admin/evaluations/{id}', [Admin\AssessmentController::class, 'edit'], ['staff', 'perm:assessments.manage']);
+$router->post('/admin/evaluations/{id}', [Admin\AssessmentController::class, 'update'], ['staff', 'perm:assessments.manage']);
+$router->post('/admin/evaluations/{id}/questions', [Admin\AssessmentController::class, 'storeQuestion'], ['staff', 'perm:assessments.manage']);
+$router->post('/admin/questions/{id}/supprimer', [Admin\AssessmentController::class, 'deleteQuestion'], ['staff', 'perm:assessments.manage']);
+$router->get('/admin/certifications', [Admin\CertificateController::class, 'index'], ['staff', 'perm:certificates.view']);
+$router->post('/admin/certifications/{enrollment}/delivrer', [Admin\CertificateController::class, 'issue'], ['staff', 'perm:certificates.issue']);
+$router->post('/admin/certifications/{id}/revoquer', [Admin\CertificateController::class, 'revoke'], ['staff', 'perm:certificates.revoke']);
+$router->get('/admin/abonnements', [Admin\BillingController::class, 'subscriptions'], ['staff', 'perm:billing.view']);
+$router->post('/admin/abonnements/{id}/resilier', [Admin\BillingController::class, 'cancel'], ['staff', 'perm:billing.manage']);
+$router->get('/admin/echeances', [Admin\BillingController::class, 'installments'], ['staff', 'perm:billing.view']);
+$router->post('/admin/echeances/{id}/relance', [Admin\BillingController::class, 'remind'], ['staff', 'perm:billing.manage']);
+$router->get('/admin/transactions', [Admin\BillingController::class, 'transactions'], ['staff', 'perm:billing.view']);
+$router->post('/admin/transactions/{id}/verifier', [Admin\BillingController::class, 'verify'], ['staff', 'perm:billing.manage']);
+$router->post('/admin/transactions/{id}/rembourser', [Admin\BillingController::class, 'requestRefund'], ['staff', 'perm:billing.manage']);
+$router->get('/admin/remboursements', [Admin\BillingController::class, 'refunds'], ['staff', 'perm:billing.view']);
+$router->post('/admin/remboursements/{id}', [Admin\BillingController::class, 'processRefund'], ['staff', 'perm:billing.refund']);
+$router->get('/admin/webhooks', [Admin\BillingController::class, 'webhooks'], ['staff', 'perm:billing.view']);
+$router->get('/admin/notifications', [Admin\NotificationController::class, 'index'], ['staff', 'perm:notifications.send']);
+$router->post('/admin/notifications', [Admin\NotificationController::class, 'send'], ['staff', 'perm:notifications.send']);
+$router->get('/admin/utilisateurs', [Admin\UserController::class, 'index'], ['staff', 'perm:users.manage']);
+$router->post('/admin/utilisateurs', [Admin\UserController::class, 'store'], ['staff', 'perm:users.manage']);
+$router->post('/admin/roles', [Admin\UserController::class, 'permissions'], ['staff', 'perm:roles.manage']);
+$router->get('/admin/journal', [Admin\UserController::class, 'audit'], ['staff', 'perm:audit.view']);
+$router->get('/admin/export/{dataset}', [Admin\ExportController::class, 'export'], ['staff', 'perm:exports.run']);

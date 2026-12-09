@@ -1,0 +1,80 @@
+/* Printable documents: invoices, receipts, certificates, cards, reports */
+:root { --ink: #14263D; --green: #263F38; --ivory: #F4F0E7; --bronze: #A98752; --stone: #B7B2A8; --charcoal: #252525; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #d9d4c8; font-family: "Times New Roman", Times, serif; color: var(--charcoal); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.doc-toolbar { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 10px 24px; background: var(--ink); color: var(--ivory); font-size: 14px; letter-spacing: .08em; z-index: 5; }
+.doc-toolbar button { font: inherit; background: var(--bronze); color: #fff; border: 0; padding: 8px 16px; cursor: pointer; letter-spacing: .1em; text-transform: uppercase; font-size: 12px; }
+.sheet { background: #fff; width: 210mm; min-height: 297mm; margin: 24px auto; padding: 18mm 18mm 16mm; position: relative; box-shadow: 0 20px 50px -30px rgba(0,0,0,.5); }
+.sheet--landscape { width: 297mm; min-height: 210mm; padding: 14mm; }
+.doc-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--bronze); padding-bottom: 8mm; }
+.doc-brand { display: flex; gap: 14px; align-items: center; color: var(--ink); }
+.doc-brand svg { width: 64px; height: 64px; }
+.doc-brand strong { display: block; font-weight: 400; font-size: 26px; letter-spacing: .24em; }
+.doc-brand small { font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: #6d675e; }
+.doc-title { text-align: right; }
+.doc-title h1 { font-weight: 400; font-size: 28px; margin: 0; color: var(--ink); }
+.doc-title p { margin: 4px 0 0; font-size: 13px; }
+.k { font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--bronze); font-weight: 700; display: block; margin-bottom: 4px; }
+.doc-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; margin: 10mm 0; font-size: 14px; line-height: 1.5; }
+.doc-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.doc-table th { text-align: left; font-size: 9px; letter-spacing: .18em; text-transform: uppercase; padding: 8px 6px; border-bottom: 1px solid var(--ink); }
+.doc-table td { padding: 10px 6px; border-bottom: 1px solid #e3ddd0; vertical-align: top; }
+.doc-table .num { text-align: right; white-space: nowrap; }
+.doc-table tfoot td { font-weight: 700; border-top: 1px solid var(--ink); border-bottom: 3px double var(--bronze); font-size: 16px; }
+.stamp { display: inline-block; border: 2px solid #3F6B4F; color: #3F6B4F; padding: 6px 14px; letter-spacing: .2em; text-transform: uppercase; font-weight: 700; transform: rotate(-4deg); margin-top: 8mm; }
+.stamp--test { border-color: #8A6C2F; color: #8A6C2F; border-style: dashed; }
+.doc-foot { position: absolute; left: 18mm; right: 18mm; bottom: 12mm; border-top: 1px solid #e3ddd0; padding-top: 4mm; font-size: 10px; color: #6d675e; display: flex; justify-content: space-between; gap: 10mm; }
+.watermark { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: rgba(169,135,82,.06); }
+.watermark svg { width: 60%; height: auto; }
+
+/* Certificate */
+.cert { position: relative; height: 182mm; border: 1.2mm solid var(--ink); padding: 3mm; }
+.cert__in { position: relative; height: 100%; border: .3mm solid var(--bronze); padding: 10mm 18mm; display: flex; flex-direction: column; align-items: center; text-align: center; background: radial-gradient(circle at 50% 45%, #fffdf8, #fbf7ee 70%); }
+.cert__in::before { content: ""; position: absolute; inset: 2.2mm; border: .15mm solid rgba(169,135,82,.6); pointer-events: none; }
+.cert__seal { width: 30mm; height: 30mm; color: var(--ink); }
+.cert__academy { font-size: 11px; letter-spacing: .38em; text-transform: uppercase; margin-top: 3mm; }
+.cert__kind { font-size: 38px; font-style: italic; color: var(--ink); margin: 5mm 0 2mm; }
+.cert__intro { font-size: 15px; color: #4a463f; }
+.cert__name { font-size: 34px; letter-spacing: .05em; margin: 4mm 0 2mm; padding: 0 14mm 2mm; border-bottom: .3mm solid var(--bronze); color: var(--charcoal); }
+.cert__course { font-size: 21px; color: var(--green); margin: 2mm 0; }
+.cert__text { font-size: 13px; max-width: 170mm; color: #4a463f; line-height: 1.5; }
+.cert__foot { margin-top: auto; width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 10mm; font-size: 11px; }
+.cert__sign { text-align: center; }
+.cert__sign .line { border-top: .2mm solid var(--charcoal); margin-top: 12mm; padding-top: 2mm; }
+.cert__sign .sig { font-style: italic; font-size: 22px; color: var(--ink); }
+.cert__qr { text-align: center; font-size: 9px; letter-spacing: .08em; }
+.cert__qr [data-qr] { display: inline-block; padding: 2mm; background: #fff; border: .2mm solid #e3ddd0; }
+.cert__meta { text-align: left; line-height: 1.6; }
+.cert__disclaimer { font-size: 8.5px; color: #6d675e; margin-top: 3mm; }
+
+/* Cards (student, trainer) */
+.cards { display: flex; gap: 10mm; flex-wrap: wrap; justify-content: center; padding: 20mm 10mm; }
+.card { width: 85.6mm; height: 54mm; border-radius: 3mm; overflow: hidden; position: relative; background: var(--ink); color: var(--ivory); box-shadow: 0 10px 30px -14px rgba(0,0,0,.6); padding: 4.5mm 5mm; display: flex; flex-direction: column; }
+.card--back { background: var(--ivory); color: var(--charcoal); }
+.card--trainer { background: var(--green); }
+.card::after { content: ""; position: absolute; inset: 1.6mm; border: .2mm solid rgba(169,135,82,.7); border-radius: 2mm; pointer-events: none; }
+.card__top { display: flex; align-items: center; gap: 2.4mm; }
+.card__top svg { width: 10mm; height: 10mm; color: #C9B48C; }
+.card__top strong { font-weight: 400; letter-spacing: .3em; font-size: 13px; display: block; }
+.card__top small { font-size: 5.5px; letter-spacing: .16em; text-transform: uppercase; color: #C9B48C; }
+.card__type { margin-left: auto; font-size: 6.5px; letter-spacing: .22em; text-transform: uppercase; border: .2mm solid #C9B48C; padding: .8mm 1.6mm; }
+.card__body { display: flex; gap: 4mm; margin-top: auto; align-items: flex-end; }
+.card__photo { width: 18mm; height: 22mm; border: .2mm solid #C9B48C; display: grid; place-items: center; font-size: 18px; letter-spacing: .08em; color: #C9B48C; background: rgba(255,255,255,.05); }
+.card__name { font-size: 15px; line-height: 1.15; }
+.card__meta { font-size: 7.5px; letter-spacing: .06em; line-height: 1.5; color: #d8d2c4; margin-top: 1.2mm; }
+.card--back .card__meta { color: #4a463f; }
+.card__qr { margin-left: auto; background: #fff; padding: 1mm; }
+
+@media print {
+  @page { size: A4; margin: 0; }
+  body { background: #fff; }
+  .no-print { display: none !important; }
+  .sheet { margin: 0; box-shadow: none; }
+  .landscape-doc { }
+}
+@media (max-width: 860px) {
+  .sheet, .sheet--landscape { width: 100%; min-height: 0; margin: 0; padding: 18px; }
+  .cert { height: auto; }
+  .doc-foot { position: static; margin-top: 20px; }
+}
+.doc-h2 { font-weight: 400; font-size: 18px; color: var(--ink); margin: 9mm 0 3mm; letter-spacing: .02em; }

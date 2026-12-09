@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+/vendor/
+/storage/logs/*
+/storage/mail/*
+/storage/uploads/*
+/storage/cache/*
+!/storage/**/.gitkeep
+/public/assets/img/photos/*
+!/public/assets/img/photos/README.md
+.DS_Store
+*.swp

@@ -1,0 +1,25 @@
+# PSDA front controller (Apache 2.4, mod_rewrite)
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Deny hidden files (.env, .git...) even if mistakenly copied here.
+    RewriteRule (^|/)\. - [F,L]
+    # Serve existing assets directly, everything else through index.php.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|svg|woff2?|ttf|png|jpe?g|webp)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
+</IfModule>
+
+<FilesMatch "\.(php)$">
+    <If "%{REQUEST_URI} !~ m#/index\.php$#">
+        Require all denied
+    </If>
+</FilesMatch>

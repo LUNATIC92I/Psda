@@ -1,0 +1,67 @@
+<?php
+$romans = ['I','II','III','IV','V','VI','VII','VIII'];
+$isSec = $m['department'] === 'security';
+$lines = fn (string $s) => array_filter(array_map('trim', explode("\n", $s)));
+?>
+<header class="page-head <?= $isSec ? 'page-head--ink' : 'page-head--green' ?>">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Fil d'Ariane"><a href="<?= e(url('/')) ?>">Accueil</a><span>/</span><a href="<?= e(url('/formations')) ?>">Formations</a><span>/</span><span>Module <?= e($romans[$m['number'] - 1]) ?></span></nav>
+    <span class="label" style="color:var(--bronze-soft);margin-top:30px">Module <?= e($romans[$m['number'] - 1]) ?> · <?= $isSec ? 'Département Presidential Security' : 'Département Diplomatic Protocol' ?></span>
+    <h1 class="h1"><?= e($m['title']) ?></h1>
+    <p class="lede"><?= e($m['summary']) ?></p>
+  </div>
+</header>
+
+<section class="sec sec--tight">
+  <div class="wrap module-layout">
+    <div class="module-layout__main prose">
+      <span class="label">Objectifs</span>
+      <h2 style="margin-top:12px">À l'issue du module, le participant sera capable de :</h2>
+      <ol class="objectives__list" style="margin-bottom:40px">
+        <?php foreach ($lines($m['objectives']) as $o): ?><li><p style="color:inherit"><?= e($o) ?></p></li><?php endforeach; ?>
+      </ol>
+
+      <span class="label">Programme détaillé</span>
+      <h2 style="margin-top:12px">Chapitres</h2>
+      <ol class="programme">
+        <?php foreach ($lessons as $l): ?>
+        <li><?= e($l['title']) ?> <span class="small muted">· <?= (int) $l['duration_minutes'] ?> min<?= $l['is_restricted'] ? ' · en présentiel' : '' ?></span></li>
+        <?php endforeach; ?>
+      </ol>
+      <?php if ($m['restricted_note']): ?>
+      <div class="restricted"><i class="fa-solid fa-building-columns"></i><span><?= e($m['restricted_note']) ?></span></div>
+      <?php endif; ?>
+
+      <h2>Compétences acquises</h2>
+      <ul><?php foreach ($lines($m['skills']) as $s): ?><li><?= e($s) ?></li><?php endforeach; ?></ul>
+      <h2>Prérequis</h2>
+      <ul><?php foreach ($lines($m['prerequisites']) as $s): ?><li><?= e($s) ?></li><?php endforeach; ?></ul>
+      <h2>Supports pédagogiques</h2>
+      <ul><?php foreach ($lines($m['materials']) as $s): ?><li><?= e($s) ?></li><?php endforeach; ?></ul>
+      <h2>Évaluations</h2>
+      <ul><?php foreach ($lines($m['evaluation']) as $s): ?><li><?= e($s) ?></li><?php endforeach; ?></ul>
+    </div>
+    <aside class="module-layout__side">
+      <dl class="facts">
+        <dt>Durée</dt><dd><?= (int) $m['duration_hours'] ?> heures sur <?= (int) $m['duration_weeks'] ?> semaines</dd>
+        <dt>Chapitres</dt><dd><?= count($lessons) ?></dd>
+        <?php if ($assessment): ?><dt>Évaluation</dt><dd>QCM, seuil de réussite <?= (int) $assessment['pass_mark'] ?> %</dd><?php endif; ?>
+        <?php if ($m['trainer_name']): ?><dt>Responsable</dt><dd><?= e($m['trainer_name']) ?><br><span class="small muted"><?= e($m['trainer_title']) ?></span></dd><?php endif; ?>
+        <dt>Inclus dans</dt><dd><?php foreach ($courses as $c): ?><?= e($c['title']) ?><br><?php endforeach; ?></dd>
+        <dt>Tarif</dt><dd><?= e(money(360000)) ?> par trimestre</dd>
+      </dl>
+      <a class="btn btn--solid" style="margin-top:24px;width:100%;justify-content:center" href="<?= e(url('/inscription')) ?>">Candidater</a>
+    </aside>
+  </div>
+</section>
+
+<nav class="sec sec--paper sec--tight" aria-label="Autres modules">
+  <div class="wrap">
+    <span class="label">Autres modules</span>
+    <div class="index" style="margin-top:20px">
+      <?php foreach ($siblings as $s): if ($s['slug'] === $m['slug']) continue; ?>
+      <a class="index__row" style="grid-template-columns:90px 1fr 40px;padding:18px 0" href="<?= e(url('/formations/' . $s['slug'])) ?>"><span class="index__num"><?= e($romans[$s['number'] - 1]) ?></span><span class="index__title" style="font-size:1.25rem"><?= e($s['title']) ?></span><span class="index__go" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span></a>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</nav>

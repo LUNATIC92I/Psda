@@ -1,0 +1,145 @@
+<?php
+declare(strict_types=1);
+
+use App\Core\Csrf;
+use App\Core\Env;
+
+function e(mixed $value): string
+{
+    return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function url(string $path = '/'): string
+{
+    $base = rtrim((string) Env::get('APP_BASE_PATH', ''), '/');
+    return $base . '/' . ltrim($path, '/');
+}
+
+function absolute_url(string $path = '/'): string
+{
+    return rtrim((string) Env::get('APP_URL', 'http://localhost:8000'), '/') . '/' . ltrim($path, '/');
+}
+
+function asset(string $path): string
+{
+    $file = APP_ROOT . '/public/assets/' . ltrim($path, '/');
+    $v = is_file($file) ? substr((string) filemtime($file), -6) : '1';
+    return url('assets/' . ltrim($path, '/')) . '?v=' . $v;
+}
+
+function csrf_field(): string
+{
+    return '<input type="hidden" name="_csrf" value="' . e(Csrf::token()) . '">';
+}
+
+function csrf_token(): string
+{
+    return Csrf::token();
+}
+
+function now(): string
+{
+    return gmdate('Y-m-d H:i:s');
+}
+
+function money(int|float|string|null $amount, string $currency = 'FCFA'): string
+{
+    return number_format((float) $amount, 0, ',', "\u{202F}") . "\u{00A0}" . $currency;
+}
+
+function fr_date(?string $date, bool $withTime = false): string
+{
+    if (!$date) {
+        return '';
+    }
+    $ts = strtotime($date . (strlen($date) > 10 ? ' UTC' : ''));
+    $months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+    $tz = new DateTimeZone((string) Env::get('APP_TIMEZONE', 'Africa/Abidjan'));
+    $d = (new DateTime('@' . $ts))->setTimezone($tz);
+    $out = $d->format('j') . ' ' . $months[(int) $d->format('n') - 1] . ' ' . $d->format('Y');
+    return $withTime ? $out . ' à ' . $d->format('H\hi') : $out;
+}
+
+function client_ip(): string
+{
+    // Only trust X-Forwarded-For when explicitly configured behind a known proxy.
+    if (Env::get('TRUST_PROXY') && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+        $ip = trim(explode(',', (string) $_SERVER['HTTP_X_FORWARDED_FOR'])[0]);
+        if (filter_var($ip, FILTER_VALIDATE_IP)) {
+            return $ip;
+        }
+    }
+    return $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+}
+
+function input(string $key, mixed $default = null): mixed
+{
+    $v = $_POST[$key] ?? $_GET[$key] ?? $default;
+    return is_string($v) ? trim($v) : $v;
+}
+
+function old(string $key, string $default = ''): string
+{
+    return e($GLOBALS['_old'][$key] ?? $default);
+}
+
+function field_error(string $key): string
+{
+    $err = $GLOBALS['_errors'][$key] ?? null;
+    return $err ? '<p class="field-error" role="alert">' . e($err) . '</p>' : '';
+}
+
+function status_label(string $status): string
+{
+    return [
+        'pending' => 'En attente', 'submitted' => 'Soumise', 'under_review' => 'En examen', 'approved' => 'Admise',
+        'rejected' => 'Non retenue', 'active' => 'Actif', 'past_due' => 'Échéance impayée', 'suspended' => 'Suspendu',
+        'cancelled' => 'Résilié', 'expired' => 'Expiré', 'paid' => 'Réglé', 'failed' => 'Échec', 'succeeded' => 'Réussi',
+        'initiated' => 'Initié', 'refunded' => 'Remboursé', 'issued' => 'Émis', 'void' => 'Annulé', 'revoked' => 'Révoqué',
+        'in_progress' => 'En cours', 'completed' => 'Terminé', 'awaiting_payment' => 'Paiement attendu',
+        'requested' => 'Demandé', 'processed' => 'Traité', 'scheduled' => 'Programmé', 'draft' => 'Brouillon',
+        'published' => 'Publié', 'payment_pending' => 'Paiement en attente', 'enrolled' => 'Inscrit', 'inactive' => 'Inactif',
+    ][$status] ?? ucfirst(str_replace('_', ' ', $status));
+}
+
+function badge(string $status): string
+{
+    $tone = match ($status) {
+        'active', 'paid', 'succeeded', 'approved', 'issued', 'completed', 'published', 'processed', 'enrolled' => 'ok',
+        'failed', 'rejected', 'revoked', 'past_due', 'suspended', 'void' => 'alert',
+        'cancelled', 'expired', 'refunded', 'draft', 'inactive' => 'muted',
+        default => 'wait',
+    };
+    return '<span class="badge badge--' . $tone . '">' . e(status_label($status)) . '</span>';
+}
+
+function is_active_path(string $prefix): bool
+{
+    $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    return $prefix === '/' ? $path === '/' : str_starts_with($path, $prefix);
+}
+
+function photo(string $name, string $alt, string $class = ''): string
+{
+    // Licensed institutional photographs are placed in public/assets/img/photos.
+    // When a file is missing, an architectural plate drawn for PSDA is used instead.
+    foreach (['jpg', 'webp', 'jpeg'] as $ext) {
+        if (is_file(APP_ROOT . "/public/assets/img/photos/$name.$ext")) {
+            return '<img class="' . e($class) . '" src="' . e(asset("img/photos/$name.$ext")) . '" alt="' . e($alt) . '" loading="lazy" decoding="async">';
+        }
+    }
+    return '<img class="' . e($class) . ' is-plate" src="' . e(asset("img/plates/$name.svg")) . '" alt="' . e($alt) . '" loading="lazy" decoding="async">';
+}
+
+/** Inline an SVG from public/assets/img so that it inherits currentColor. */
+function svg_inline(string $name, string $class = '', string $label = ''): string
+{
+    static $cache = [];
+    $cache[$name] ??= (string) @file_get_contents(APP_ROOT . '/public/assets/img/' . basename($name) . '.svg');
+    $svg = preg_replace('/<title[^>]*>.*?<\/title>/s', '', $cache[$name]) ?? '';
+    // Make ids unique per inclusion so several emblems can live on one page.
+    $uid = 'e' . bin2hex(random_bytes(3));
+    $svg = str_replace(['id="ring"', '#ring', 'aria-labelledby="t"'], ['id="ring' . $uid . '"', '#ring' . $uid, ''], $svg);
+    $attrs = ' class="' . e($class) . '"' . ($label !== '' ? ' role="img" aria-label="' . e($label) . '"' : ' aria-hidden="true" focusable="false"');
+    return preg_replace('/<svg\b([^>]*?)\s+role="img"/', '<svg$1', preg_replace('/<svg\b/', '<svg' . $attrs, $svg, 1) ?? '', 1) ?? '';
+}
