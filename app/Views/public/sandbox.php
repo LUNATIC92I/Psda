@@ -7,7 +7,7 @@
       <dl>
         <dt>Référence</dt><dd><?= e($txn['reference']) ?></dd>
         <dt>Montant</dt><dd><?= e(money($txn['amount'])) ?></dd>
-        <dt>Canal</dt><dd><?= e($txn['channel']) ?></dd>
+        <dt>Canal</dt><dd><?= e(channel_label($txn['channel'])) ?></dd>
         <dt>Statut actuel</dt><dd><?= badge($txn['status']) ?></dd>
       </dl>
       <form method="post" action="<?= e(url('/paiement/test/' . $txn['reference'])) ?>" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:28px">

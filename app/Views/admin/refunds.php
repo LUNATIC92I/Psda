@@ -10,7 +10,7 @@
       <tr>
         <td><?= e(fr_date($r['created_at'], true)) ?><br><span class="small muted"><?= e($r['requester'] ?? 'Système') ?></span></td>
         <td><?= e($r['last_name'] . ' ' . $r['first_name']) ?></td>
-        <td><?= e($r['reference']) ?><?= $r['is_test'] ? ' <span class="badge badge--test">Test</span>' : '' ?><br><span class="small muted"><?= e($r['provider']) ?> · <?= e(str_replace('_', ' ', (string) $r['channel'])) ?></span></td>
+        <td><?= e($r['reference']) ?><?= $r['is_test'] ? ' <span class="badge badge--test">Test</span>' : '' ?><br><span class="small muted"><?= e(provider_label($r['provider'])) ?> · <?= e(channel_label($r['channel'])) ?></span></td>
         <td class="num"><?= e(money($r['amount'])) ?></td>
         <td><?= e($r['reason']) ?></td>
         <td><?= badge($r['status']) ?><?php if ($r['processed_at']): ?><br><span class="small muted"><?= e(fr_date($r['processed_at'])) ?> · <?= e($r['processor'] ?? '') ?><?= $r['provider_reference'] ? ' · ' . e($r['provider_reference']) : '' ?></span><?php endif; ?></td>

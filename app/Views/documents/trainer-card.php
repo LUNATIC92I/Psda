@@ -8,6 +8,7 @@
   </div>
   <div class="card card--back">
     <div class="card__top"><span style="font-size:7px;letter-spacing:.2em;text-transform:uppercase;color:#A98752">Carte professionnelle de formateur</span></div>
+    <div class="card__back-seal" aria-hidden="true"><?= svg_inline('emblem') ?></div>
     <div class="card__body"><div class="card__meta">Spécialité : <?= e($t['specialty']) ?><br><br>Carte délivrée par la PSDA pour l'exercice de missions pédagogiques. Elle ne confère aucune qualité officielle.</div></div>
   </div>
 </div>

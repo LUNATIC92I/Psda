@@ -24,7 +24,7 @@ $q = fn (array $extra = []) => url('/admin/rapports?' . http_build_query(array_f
   <table class="doc-table">
     <thead><tr><th>Moyen</th><th class="num">Nombre</th><th class="num">Montant</th></tr></thead>
     <tbody>
-    <?php foreach ($report['by_channel'] as $c): ?><tr><td><?= e(ucwords(str_replace('_', ' ', (string) $c['channel']))) ?></td><td class="num"><?= (int) $c['n'] ?></td><td class="num"><?= e(money($c['total'])) ?></td></tr><?php endforeach; ?>
+    <?php foreach ($report['by_channel'] as $c): ?><tr><td><?= e(channel_label($c['channel'])) ?></td><td class="num"><?= (int) $c['n'] ?></td><td class="num"><?= e(money($c['total'])) ?></td></tr><?php endforeach; ?>
     <?php if (!$report['by_channel']): ?><tr><td colspan="3">Aucun encaissement sur la période.</td></tr><?php endif; ?>
     </tbody>
     <tfoot><tr><td colspan="2">Total</td><td class="num"><?= e(money($report['collected'])) ?></td></tr></tfoot>
@@ -68,7 +68,7 @@ $q = fn (array $extra = []) => url('/admin/rapports?' . http_build_query(array_f
       <table class="table">
         <thead><tr><th>Moyen</th><th class="num">Nombre</th><th class="num">Montant</th></tr></thead>
         <tbody>
-        <?php foreach ($report['by_channel'] as $c): ?><tr><td><?= e(ucwords(str_replace('_', ' ', (string) $c['channel']))) ?></td><td class="num"><?= (int) $c['n'] ?></td><td class="num"><?= e(money($c['total'])) ?></td></tr><?php endforeach; ?>
+        <?php foreach ($report['by_channel'] as $c): ?><tr><td><?= e(channel_label($c['channel'])) ?></td><td class="num"><?= (int) $c['n'] ?></td><td class="num"><?= e(money($c['total'])) ?></td></tr><?php endforeach; ?>
         <?php if (!$report['by_channel']): ?><tr><td colspan="3" class="muted">Aucun encaissement sur la période.</td></tr><?php endif; ?>
         </tbody>
         <?php if ($report['by_channel']): ?><tfoot><tr><td>Total</td><td class="num"><?= (int) $report['collected_count'] ?></td><td class="num"><?= e(money($report['collected'])) ?></td></tr></tfoot><?php endif; ?>

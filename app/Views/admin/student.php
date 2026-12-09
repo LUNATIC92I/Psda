@@ -50,7 +50,7 @@
       <table class="table">
         <thead><tr><th>Référence</th><th>Date</th><th>Moyen</th><th class="num">Montant</th><th>Statut</th></tr></thead>
         <tbody>
-        <?php foreach ($txns as $t): ?><tr><td><?= e($t['reference']) ?><?= $t['is_test'] ? ' <span class="badge badge--test">Test</span>' : '' ?></td><td><?= e(fr_date($t['created_at'], true)) ?></td><td><?= e(str_replace('_', ' ', (string) $t['channel'])) ?></td><td class="num"><?= e(money($t['amount'])) ?></td><td><?= badge($t['status']) ?></td></tr><?php endforeach; ?>
+        <?php foreach ($txns as $t): ?><tr><td><?= e($t['reference']) ?><?= $t['is_test'] ? ' <span class="badge badge--test">Test</span>' : '' ?></td><td><?= e(fr_date($t['created_at'], true)) ?></td><td><?= e(channel_label($t['channel'])) ?></td><td class="num"><?= e(money($t['amount'])) ?></td><td><?= badge($t['status']) ?></td></tr><?php endforeach; ?>
         <?php if (!$txns): ?><tr><td colspan="5" class="muted">Aucune transaction.</td></tr><?php endif; ?>
         </tbody>
       </table>

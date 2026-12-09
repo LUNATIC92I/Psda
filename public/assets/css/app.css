@@ -154,7 +154,8 @@ p { margin: 0 0 1em; }
 .brand__name strong { font-weight: 400; font-size: 1.55rem; letter-spacing: .22em; }
 .brand__name span { font-size: .58rem; letter-spacing: .19em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
 .nav { display: flex; align-items: center; gap: clamp(16px, 2.2vw, 34px); }
-.nav a { text-decoration: none; font-size: .78rem; letter-spacing: .16em; text-transform: uppercase; position: relative; padding: 6px 0; }
+.nav a { text-decoration: none; font-size: .78rem; letter-spacing: .16em; text-transform: uppercase; position: relative; }
+.nav a:not(.btn) { padding: 6px 0; }
 .nav a:not(.btn)::after { content: ""; position: absolute; left: 0; right: 100%; bottom: 0; height: 1px; background: var(--bronze); transition: right .45s var(--ease); }
 .nav a:not(.btn):hover::after, .nav a.is-active::after { right: 0; }
 .nav a.is-active { color: var(--bronze); }

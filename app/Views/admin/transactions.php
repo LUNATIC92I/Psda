@@ -19,7 +19,7 @@
         <td><?= e($t['reference']) ?><?= $t['is_test'] ? ' <span class="badge badge--test">Test</span>' : '' ?><?= $t['provider_transaction_id'] ? '<br><span class="code">' . e($t['provider_transaction_id']) . '</span>' : '' ?></td>
         <td><?= e($t['last_name'] . ' ' . $t['first_name']) ?></td>
         <td><?= e($types[$t['type']] ?? $t['type']) ?></td>
-        <td><?= e($t['provider']) ?><br><span class="small muted"><?= e(str_replace('_', ' ', (string) $t['channel'])) ?></span></td>
+        <td><?= e(provider_label($t['provider'])) ?><br><span class="small muted"><?= e(channel_label($t['channel'])) ?></span></td>
         <td class="num"><?= e(money($t['amount'])) ?></td>
         <td><?= badge($t['status']) ?><?= $t['failure_reason'] ? '<br><span class="small muted">' . e($t['failure_reason']) . '</span>' : '' ?><?= $t['refund_count'] ? '<br><span class="small muted">' . (int) $t['refund_count'] . ' remboursement(s)</span>' : '' ?></td>
         <td class="num"><?php if (Auth::can('billing.manage')): ?><div class="row-actions">

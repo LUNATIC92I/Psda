@@ -9,7 +9,7 @@
         <td><?= e(fr_date($t['created_at'], true)) ?></td>
         <td><?= e($t['reference']) ?><?= $t['is_test'] ? ' <span class="badge badge--test">Test</span>' : '' ?></td>
         <td><?= e(['initial' => 'Inscription', 'renewal' => 'Prélèvement trimestriel', 'manual' => 'Échéance trimestrielle', 'refund' => 'Remboursement'][$t['type']] ?? $t['type']) ?><?= $t['sequence'] ? ' · trimestre ' . (int) $t['sequence'] : '' ?></td>
-        <td><?= e(str_replace('_', ' ', (string) $t['channel'])) ?></td>
+        <td><?= e(channel_label($t['channel'])) ?></td>
         <td class="num"><?= e(money($t['amount'])) ?></td>
         <td><?= badge($t['status']) ?><?php if ($t['status'] === 'failed' && $t['failure_reason']): ?><br><span class="small muted"><?= e($t['failure_reason']) ?></span><?php endif; ?></td>
         <td><?php if ($t['invoice_number']): ?><a href="<?= e(url('/espace/factures/' . $t['invoice_number'])) ?>" data-no-transition target="_blank" rel="noopener"><?= e($t['invoice_number']) ?></a><?php endif; ?></td>

@@ -16,7 +16,7 @@
   <p style="font-size:12px;color:#6d675e;margin-top:4mm">TVA : régime applicable à la formation professionnelle continue à préciser selon la législation du pays d'établissement.</p>
   <?php if ($inv['status'] === 'paid'): ?>
   <div class="doc-parties" style="margin-top:6mm">
-    <div><span class="k">Reçu de paiement</span>Réglé le <?= e(fr_date($inv['paid_at'], true)) ?><br>Référence <?= e($inv['txn_reference']) ?><br>Moyen : <?= e(str_replace('_', ' ', (string) $inv['channel'])) ?> via <?= e($inv['provider']) ?><br>Vérifié auprès du prestataire le <?= e(fr_date($inv['verified_at'], true)) ?></div>
+    <div><span class="k">Reçu de paiement</span>Réglé le <?= e(fr_date($inv['paid_at'], true)) ?><br>Référence <?= e($inv['txn_reference']) ?><br>Moyen : <?= e(channel_label($inv['channel'])) ?> via <?= e(provider_label($inv['provider'])) ?><br>Vérifié auprès du prestataire le <?= e(fr_date($inv['verified_at'], true)) ?></div>
     <div style="text-align:right"><span class="stamp <?= $inv['is_test'] ? 'stamp--test' : '' ?>"><?= $inv['is_test'] ? 'Test, sans valeur' : 'Acquittée' ?></span></div>
   </div>
   <?php endif; ?>

@@ -143,3 +143,16 @@ function svg_inline(string $name, string $class = '', string $label = ''): strin
     $attrs = ' class="' . e($class) . '"' . ($label !== '' ? ' role="img" aria-label="' . e($label) . '"' : ' aria-hidden="true" focusable="false"');
     return preg_replace('/<svg\b([^>]*?)\s+role="img"/', '<svg$1', preg_replace('/<svg\b/', '<svg' . $attrs, $svg, 1) ?? '', 1) ?? '';
 }
+
+function channel_label(?string $channel): string
+{
+    return [
+        'orange_money' => 'Orange Money', 'mtn_momo' => 'MTN Mobile Money', 'moov_money' => 'Moov Money',
+        'wave' => 'Wave', 'card' => 'Carte bancaire',
+    ][(string) $channel] ?? ucwords(str_replace('_', ' ', (string) $channel));
+}
+
+function provider_label(?string $provider): string
+{
+    return ['cinetpay' => 'CinetPay', 'sandbox' => 'prestataire de test'][(string) $provider] ?? (string) $provider;
+}
