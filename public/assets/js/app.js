@@ -7,6 +7,23 @@
   const hasGsap = typeof window.gsap !== 'undefined' && !reduced;
   const csrf = $('meta[name="csrf-token"]')?.content || '';
 
+  /* Responsive tables: on phones each row becomes a card, every value keeps its column label. */
+  $$('table.table:not(.perm-matrix):not([data-no-stack])').forEach((table) => {
+    const heads = $$('thead th', table).map((th) => th.textContent.trim());
+    if (!heads.length) return;
+    table.classList.add('table--stack');
+    $$('tbody tr, tfoot tr', table).forEach((tr) => {
+      let col = 0;
+      Array.from(tr.children).forEach((cell) => {
+        const span = parseInt(cell.getAttribute('colspan') || '1', 10);
+        if (span === 1 && heads[col]) cell.setAttribute('data-label', heads[col]);
+        else cell.classList.add('is-wide');
+        if (cell.querySelector('.row-actions, form, .btn')) cell.classList.add('is-wide');
+        col += span;
+      });
+    });
+  });
+
   /* Toasts ------------------------------------------------------------ */
   const PSDA = window.PSDA = {
     toast(message, type = 'info', ttl = 5000) {

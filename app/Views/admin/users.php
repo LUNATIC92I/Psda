@@ -13,10 +13,11 @@
   </table>
 </section>
 <?php if (Auth::can('roles.manage')): ?>
-<section class="panel table-wrap">
+<section class="panel">
   <div class="panel__head"><h2>Matrice des droits</h2></div>
   <form method="post" action="<?= e(url('/admin/roles')) ?>" data-confirm="Enregistrer la nouvelle matrice des droits ? Elle s'applique immédiatement.">
     <?= csrf_field() ?>
+    <div class="table-wrap">
     <table class="table perm-matrix">
       <thead><tr><th>Permission</th><?php foreach ($roles as $r): ?><th><?= e($r['name']) ?></th><?php endforeach; ?></tr></thead>
       <tbody>
@@ -32,6 +33,7 @@
       <?php endforeach; ?>
       </tbody>
     </table>
+    </div>
     <div class="row-actions" style="margin-top:18px"><button class="btn btn--small btn--solid" type="submit">Enregistrer la matrice</button></div>
   </form>
 </section>

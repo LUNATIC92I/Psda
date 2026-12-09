@@ -60,7 +60,7 @@ $lines = fn (string $s) => array_filter(array_map('trim', explode("\n", $s)));
     <span class="label">Autres modules</span>
     <div class="index" style="margin-top:20px">
       <?php foreach ($siblings as $s): if ($s['slug'] === $m['slug']) continue; ?>
-      <a class="index__row" style="grid-template-columns:90px 1fr 40px;padding:18px 0" href="<?= e(url('/formations/' . $s['slug'])) ?>"><span class="index__num"><?= e($romans[$s['number'] - 1]) ?></span><span class="index__title" style="font-size:1.25rem"><?= e($s['title']) ?></span><span class="index__go" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span></a>
+      <a class="index__row index__row--compact" href="<?= e(url('/formations/' . $s['slug'])) ?>"><span class="index__num"><?= e($romans[$s['number'] - 1]) ?></span><span class="index__title" style="font-size:1.25rem"><?= e($s['title']) ?></span><span class="index__go" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span></a>
       <?php endforeach; ?>
     </div>
   </div>

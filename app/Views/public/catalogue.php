@@ -12,7 +12,7 @@
     <div class="sec-head"><div class="sec-head__k"><span class="label">Les cycles</span></div><div class="sec-head__t"><h2 class="h2">Choisir son parcours</h2></div></div>
     <div class="index">
       <?php foreach ($courses as $i => $c): ?>
-      <div class="index__row" style="grid-template-columns:90px 1.2fr 1fr 160px" data-aos="fade-up">
+      <div class="index__row index__row--cycle" data-aos="fade-up">
         <span class="index__num"><?= e($romans[$i]) ?></span>
         <span><span class="index__title"><?= e($c['title']) ?></span><br><span class="dept-tag dept-tag--<?= e($c['department'] === 'joint' ? 'security' : $c['department']) ?>"><?= e($deptLabel[$c['department']]) ?></span></span>
         <span class="index__desc"><?= e($c['summary']) ?><br><span class="small">Modules : <?php foreach ($c['modules'] as $k => $m): ?><a href="<?= e(url('/formations/' . $m['slug'])) ?>"><?= e($romans[$m['number'] - 1]) ?></a><?= $k < count($c['modules']) - 1 ? ', ' : '' ?><?php endforeach; ?></span></span>
