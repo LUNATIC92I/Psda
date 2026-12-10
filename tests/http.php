@@ -246,6 +246,14 @@ req('POST', "/admin/ressources/$resId/supprimer", ['_csrf' => $tok, 'back' => '/
 t('Document retiré', (int) $db('SELECT COUNT(*) FROM resources WHERE id = ?', [$resId]) === 0);
 @unlink($png);
 
+echo "\nMise en service\n";
+$r = req('GET', '/admin/mise-en-service', [], $aj);
+t('Liste de mise en service établie à partir des données réelles', $r['status'] === 200 && clean($r['body'])
+    && str_contains($r['body'], 'Environnement de production') && str_contains($r['body'], 'Paiements CinetPay')
+    && str_contains($r['body'], 'Identité légale') && str_contains($r['body'], 'Volumes horaires des unités'));
+t('Aucune valeur secrète affichée', !str_contains($r['body'], 'test-secret') && !str_contains($r['body'], 'Superadmin2026Test') && !str_contains($r['body'], 'Demo2026Psda'));
+t('Mise en service réservée à la direction générale', req('GET', '/admin/mise-en-service', [], $dj)['status'] === 403);
+
 echo "\nUnités d'enseignement\n";
 $cidUnits = (int) $db('SELECT id FROM courses WHERE slug = "cycle-integre"');
 $modUnit = (int) $db('SELECT module_id FROM course_modules WHERE course_id = ? ORDER BY position LIMIT 1', [$cidUnits]);

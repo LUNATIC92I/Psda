@@ -144,6 +144,7 @@ Les menus et les actions sont filtrés selon les permissions de chaque rôle. Le
 | Rapports, exports, notifications | Rapports imprimables, CSV et Excel, messages ciblés |
 | Données de démonstration | Inventaire, visibilité publique, adoption comme programme officiel, archivage, désactivation, suppression avec sauvegarde |
 | Identité de l'établissement | Forme juridique, RCCM, NIF, siège, contacts, directeur de la publication, hébergeur |
+| Mise en service | Liste de contrôle avant ouverture : configuration, identité légale, démonstration, programme, calendrier |
 | Journal d'audit | Toutes les actions sensibles du personnel |
 
 Rôles fournis : Super administrateur, Directeur général, Directeur académique, Administrateur, Administrateur
@@ -286,7 +287,7 @@ Le détail figure dans [docs/SECURITE.md](docs/SECURITE.md). En résumé :
 
 ```bash
 php tests/run.php    # 34 tests d'intégration sur la base psda_test (reconstruite à chaque exécution)
-php tests/http.php   # 144 vérifications de bout en bout via le serveur PHP intégré
+php tests/http.php   # 147 vérifications de bout en bout via le serveur PHP intégré
 ```
 
 **`tests/run.php`** couvre :

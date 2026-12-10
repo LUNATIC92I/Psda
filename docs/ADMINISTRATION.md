@@ -176,6 +176,15 @@ capital, les numéros RCCM et NIF, l'agrément, le siège, les contacts, le dire
 l'hébergeur. Ces informations alimentent les mentions légales, le pied de page et l'en-tête des factures.
 Les champs vides ne sont jamais affichés au public ; la page signale ceux qui restent obligatoires.
 
+### Mise en service
+
+La rubrique **Mise en service** (même droit) rassemble les contrôles à faire avant l'ouverture au public :
+environnement de production, mode débogage, HTTPS, clés CinetPay, envoi des e-mails, identité légale, contenus
+et comptes de démonstration, formations publiées, dates, formateurs réels, séances planifiées et cohérence des
+volumes horaires des unités. Chaque point est lu dans la configuration ou la base ; les clés et mots de passe
+ne sont jamais affichés, seule leur présence est vérifiée. La page ne modifie rien : chaque point renvoie vers
+la rubrique où le régler, ou indique qu'il se règle dans le fichier `.env` du serveur.
+
 ## 11. Notifications automatiques
 
 | Événement | Destinataires |
