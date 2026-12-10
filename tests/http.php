@@ -15,7 +15,7 @@ $port = (int) (getenv('PSDA_TEST_PORT') ?: 8099);
 $root = dirname(__DIR__);
 $env = [
     'APP_ENV' => 'testing', 'APP_URL' => "http://127.0.0.1:$port", 'APP_BASE_PATH' => '', 'DB_DATABASE' => $testDb,
-    'PAYMENT_PROVIDER' => 'sandbox', 'SANDBOX_WEBHOOK_SECRET' => 'test-secret', 'MAIL_DRIVER' => 'log', 'DEMO_PASSWORD' => 'Demo2026Psda',
+    'PAYMENT_PROVIDER' => 'sandbox', 'SANDBOX_WEBHOOK_SECRET' => 'test-secret', 'MAIL_DRIVER' => 'log', 'DEMO_PASSWORD' => 'Demo2026Psda', 'ADMIN_PASSWORD' => 'Superadmin2026Test',
 ];
 foreach ($env as $k => $v) {
     putenv("$k=$v");
@@ -163,6 +163,74 @@ $ret = req('GET', (string) parse_url($r['headers']['location'] ?? '', PHP_URL_PA
 t('Retour : paiement confirmé côté serveur', $ret['status'] === 200 && (stripos($ret['body'], 'confirmé') !== false || stripos($ret['body'], 'réussi') !== false));
 $wh = req('POST', '/webhooks/sandbox', ['reference' => 'TX0']);
 t('Webhook non signé refusé', in_array($wh['status'], [400, 401], true), (string) $wh['status']);
+
+echo "\nAdministration académique et rôles\n";
+require $root . '/app/bootstrap.php';
+$db = fn (string $sql, array $p = []) => App\Core\Database::value($sql, $p);
+$dj = tempnam(sys_get_temp_dir(), 'dj');
+$login('direction@demo.psda.local', $dj);
+foreach (['/admin/academique', '/admin/formations', '/admin/formations/nouvelle', '/admin/validation', '/admin/corrections', '/admin/resultats', '/admin/calendrier', '/admin/formateurs', '/admin/formateurs/nouveau', '/admin/formateurs/1', '/admin/evaluations'] as $p) {
+    $r = req('GET', $p, [], $dj);
+    t("Direction pédagogique GET $p", $r['status'] === 200 && clean($r['body']), (string) $r['status']);
+}
+t('Direction pédagogique : personnel administratif non autorisé', req('GET', '/admin/personnel', [], $dj)['status'] === 403);
+$tj = tempnam(sys_get_temp_dir(), 'tj');
+$login('formateur@demo.psda.local', $tj);
+t('Formateur : ses modules accessibles', req('GET', '/admin/formations', [], $tj)['status'] === 200);
+foreach (['/admin/formations/nouvelle', '/admin/demo', '/admin/personnel', '/admin/formateurs', '/admin/academique'] as $p) {
+    t("Formateur : $p interdit", req('GET', $p, [], $tj)['status'] === 403);
+}
+foreach (['/admin/academique', '/admin/corrections', '/admin/resultats', '/admin/formations'] as $p) {
+    t("Comptable : $p interdit", req('GET', $p, [], $cj)['status'] === 403);
+}
+foreach (['/admin/personnel', '/admin/personnel/nouveau', '/admin/academique'] as $p) {
+    $r = req('GET', $p, [], $aj);
+    t("Admin GET $p", $r['status'] === 200 && clean($r['body']), (string) $r['status']);
+}
+t('Admin : données de démonstration réservées à la direction', req('GET', '/admin/demo', [], $aj)['status'] === 403);
+$staffForm = req('GET', '/admin/personnel/nouveau', [], $aj);
+$r = req('POST', '/admin/personnel', ['_csrf' => token($staffForm['body']), 'first_name' => 'Awa', 'last_name' => 'Sarr', 'position' => 'Chargée des admissions', 'department' => 'admissions', 'status' => 'active'], $aj);
+$staffId = (int) $db('SELECT id FROM staff_members WHERE last_name = "SARR"');
+t('Fiche du personnel créée', $r['status'] === 302 && $staffId > 0);
+$pubAll = req('GET', '/formateurs')['body'] . req('GET', '/academie')['body'];
+t('Personnel et formateurs fictifs absents du site public', !str_contains($pubAll, 'SARR') && !preg_match('/KOUASSI|DIALLO/', $pubAll));
+$demoSlug = (string) $db('SELECT slug FROM trainers WHERE is_demo = 1 AND slug IS NOT NULL LIMIT 1');
+t('Profil de formateur fictif introuvable publiquement', $demoSlug === '' || req('GET', '/formateurs/' . $demoSlug)['status'] === 404);
+
+echo "\nDonnées de démonstration\n";
+$xj = tempnam(sys_get_temp_dir(), 'xj');
+$tok = token(req('GET', '/connexion', [], $xj)['body']);
+req('POST', '/connexion', ['_csrf' => $tok, 'email' => 'admin@psda.local', 'password' => 'Superadmin2026Test'], $xj);
+$page = req('GET', '/admin/demo', [], $xj);
+t('Inventaire des données de démonstration', $page['status'] === 200 && clean($page['body']) && str_contains($page['body'], 'Éléments protégés'), (string) $page['status']);
+$demoTitle = (string) $db('SELECT title FROM courses WHERE is_demo = 1 ORDER BY id LIMIT 1');
+req('POST', '/admin/demo/visibilite', ['_csrf' => token($page['body']), 'public' => '0'], $xj);
+$cat = req('GET', '/formations')['body'] . req('GET', '/inscription')['body'];
+t('Démonstration masquée du site et de la candidature', !str_contains($cat, e($demoTitle)) && !str_contains($cat, 'demo-public'));
+req('POST', '/admin/demo/visibilite', ['_csrf' => token($page['body']), 'public' => '1'], $xj);
+t('Démonstration réaffichée avec la mention', str_contains(req('GET', '/formations')['body'], 'demo-public'));
+$before = ['users' => $db('SELECT COUNT(*) FROM users'), 'tx' => $db('SELECT COUNT(*) FROM transactions'), 'inv' => $db('SELECT COUNT(*) FROM invoices'), 'enr' => $db('SELECT COUNT(*) FROM enrollments'), 'app' => $db('SELECT COUNT(*) FROM applications')];
+$courses0 = (int) $db('SELECT COUNT(*) FROM courses');
+$realModules = (int) $db('SELECT COUNT(*) FROM course_modules cm JOIN enrollments e ON e.course_id = cm.course_id JOIN users u ON u.id = e.user_id WHERE u.is_demo = 0');
+req('POST', '/admin/demo/supprimer', ['_csrf' => token($page['body']), 'confirmed' => '1', 'scope' => 'pedagogy', 'confirm_word' => 'non'], $xj);
+t('Suppression refusée sans le mot de confirmation', (int) $db('SELECT COUNT(*) FROM courses') === $courses0);
+$backupList0 = glob($root . '/storage/backups/demo-*.json') ?: [];
+$backups0 = count($backupList0);
+req('POST', '/admin/demo/supprimer', ['_csrf' => token($page['body']), 'confirmed' => '1', 'scope' => 'profiles', 'confirm_word' => 'SUPPRIMER'], $xj);
+t('Profils fictifs du personnel supprimés, fiche réelle conservée', (int) $db('SELECT COUNT(*) FROM staff_members WHERE is_demo = 1') === 0 && (int) $db('SELECT COUNT(*) FROM staff_members WHERE id = ?', [$staffId]) === 1);
+t('Formateurs fictifs encore actifs protégés', (int) $db('SELECT COUNT(*) FROM trainers WHERE is_demo = 1') > 0);
+req('POST', '/admin/demo/supprimer', ['_csrf' => token($page['body']), 'confirmed' => '1', 'scope' => 'pedagogy', 'confirm_word' => 'SUPPRIMER'], $xj);
+$newBackups = array_values(array_diff(glob($root . '/storage/backups/demo-*.json') ?: [], $backupList0));
+t('Sauvegarde JSON écrite avant chaque suppression', count($newBackups) === 2 && str_contains((string) file_get_contents($newBackups[0]), '"tables"'));
+t('Module suivi par un participant réel conservé', (int) $db('SELECT COUNT(*) FROM course_modules cm JOIN enrollments e ON e.course_id = cm.course_id JOIN users u ON u.id = e.user_id WHERE u.is_demo = 0') === (int) ($realModules ?? 0));
+t('Formation de démonstration avec inscriptions conservée', (int) $db('SELECT COUNT(*) FROM courses c WHERE c.is_demo = 1 AND EXISTS (SELECT 1 FROM enrollments e WHERE e.course_id = c.id)') >= 1);
+$after = ['users' => $db('SELECT COUNT(*) FROM users'), 'tx' => $db('SELECT COUNT(*) FROM transactions'), 'inv' => $db('SELECT COUNT(*) FROM invoices'), 'enr' => $db('SELECT COUNT(*) FROM enrollments'), 'app' => $db('SELECT COUNT(*) FROM applications')];
+t('Utilisateurs, transactions, factures, inscriptions et candidatures intacts', $before == $after, json_encode([$before, $after]));
+req('POST', '/admin/demo/comptes', ['_csrf' => token($page['body']), 'confirmed' => '1', 'mode' => 'disable'], $xj);
+$r = $login('etudiant@demo.psda.local', tempnam(sys_get_temp_dir(), 'ej'));
+t('Comptes de démonstration désactivés', !str_ends_with($r['headers']['location'] ?? '', '/espace') && $db('SELECT status FROM users WHERE email = "admin@psda.local"') === 'active');
+t('Opérations tracées dans le journal', (int) $db('SELECT COUNT(*) FROM audit_logs WHERE action LIKE "demo.%"') >= 4);
+array_map('unlink', $newBackups); // test backups only
 
 echo "\n" . ($failed ? "\033[31m" . count($failed) . " échec(s)\033[0m, " : '') . "$passed réussi(s)\n";
 exit($failed ? 1 : 0);

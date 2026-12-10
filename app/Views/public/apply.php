@@ -6,6 +6,7 @@
     <p class="lede">Quatre volets à compléter. Les informations sont enregistrées de manière sécurisée et examinées par la direction pédagogique.</p>
   </div>
 </header>
+<?= App\Core\View::partial('partials/demo-notice', ['items' => $courses]) ?>
 <section class="sec sec--tight">
   <div class="wrap module-layout">
     <form class="module-layout__main" method="post" action="<?= e(url('/inscription')) ?>" enctype="multipart/form-data" data-validate data-steps novalidate>

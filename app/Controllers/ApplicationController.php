@@ -24,7 +24,7 @@ final class ApplicationController extends Controller
             }
             $this->redirect('/espace', 'Vous disposez déjà d\'un dossier de candidature.', 'info');
         }
-        $courses = Database::all('SELECT id, title, summary, duration_months, price_per_quarter FROM courses WHERE status = "published" ORDER BY position');
+        $courses = Database::all('SELECT c.id, c.title, c.summary, c.duration_months, c.price_per_quarter, c.is_demo FROM courses c WHERE c.status = "published"' . demo_filter('c') . ' ORDER BY c.position');
         // Prefill from the short form of the home page (GET).
         foreach (['last_name', 'first_name', 'email'] as $k) {
             if (isset($_GET[$k]) && !isset($GLOBALS['_old'][$k])) {

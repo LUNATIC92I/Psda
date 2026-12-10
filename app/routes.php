@@ -85,6 +85,13 @@ $router->get('/admin/documents/{id}', [Admin\ApplicationController::class, 'docu
 $router->get('/admin/etudiants', [Admin\StudentController::class, 'index'], ['staff', 'perm:students.view']);
 $router->get('/admin/etudiants/{id}', [Admin\StudentController::class, 'show'], ['staff', 'perm:students.view']);
 $router->post('/admin/etudiants/{id}/statut', [Admin\StudentController::class, 'toggle'], ['staff', 'perm:students.manage']);
+$router->get('/admin/demo', [Admin\DemoController::class, 'index'], ['staff', 'perm:demo.manage']);
+$router->post('/admin/demo/visibilite', [Admin\DemoController::class, 'visibility'], ['staff', 'perm:demo.manage']);
+$router->post('/admin/demo/archiver', [Admin\DemoController::class, 'archive'], ['staff', 'perm:demo.manage']);
+$router->post('/admin/demo/comptes', [Admin\DemoController::class, 'accounts'], ['staff', 'perm:demo.manage']);
+$router->post('/admin/demo/supprimer', [Admin\DemoController::class, 'delete'], ['staff', 'perm:demo.manage']);
+$router->get('/admin/demo/sauvegardes/{file}', [Admin\DemoController::class, 'download'], ['staff', 'perm:demo.manage']);
+$router->get('/admin/academique', [Admin\AcademicController::class, 'index'], ['staff', 'perm:academic.view']);
 $router->get('/admin/personnel', [Admin\StaffController::class, 'index'], ['staff', 'perm:staff.view']);
 $router->get('/admin/personnel/nouveau', [Admin\StaffController::class, 'create'], ['staff', 'perm:staff.manage']);
 $router->post('/admin/personnel', [Admin\StaffController::class, 'store'], ['staff', 'perm:staff.manage']);

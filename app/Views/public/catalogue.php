@@ -6,6 +6,7 @@
     <p class="lede">Trois cycles composés à partir de six modules. Chaque trimestre est facturé <?= e(money(360000)) ?>, quelle que soit la formation choisie.</p>
   </div>
 </header>
+<?= App\Core\View::partial('partials/demo-notice', ['items' => array_merge($courses, $modules)]) ?>
 
 <section class="sec sec--tight">
   <div class="wrap">

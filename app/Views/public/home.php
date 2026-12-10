@@ -86,6 +86,7 @@ $deptLabel = ['security' => 'Presidential Security', 'protocol' => 'Diplomatic P
 
 <!-- IV. Formations ----------------------------------------------------- -->
 <section class="sec sec--paper" id="formations" aria-labelledby="formations-title">
+<?= App\Core\View::partial('partials/demo-notice', ['items' => array_merge($courses, $modules)]) ?>
   <div class="wrap">
     <div class="sec-head">
       <div class="sec-head__k"><span class="label">Catalogue</span></div>

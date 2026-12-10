@@ -679,3 +679,11 @@ details.disclosure[open] > *:not(summary) { animation: rise .45s var(--ease-out)
 .person { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .person__img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; }
 .person__preview { display: block; width: 96px; height: 96px; border-radius: var(--r-md, 12px); object-fit: cover; margin-top: 12px; border: 1px solid var(--line); }
+.demo-public { margin: 24px auto 0; }
+.acad-course { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.acad-course:last-child { border-bottom: 0; padding-bottom: 0; }
+.acad-course:first-of-type { padding-top: 0; }
+.acad-course__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.acad-course__head h3 { margin: 0; font-size: 1.15rem; }
+.acad-course__head > span { display: inline-flex; gap: 6px; }
+.demo-sub { font-size: 1.05rem; margin: 26px 0 10px; } .panel__head + .demo-sub { margin-top: 0; }

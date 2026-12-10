@@ -19,6 +19,7 @@ $isSec = $dept === 'security';
     </div>
   </div>
 </header>
+<?= App\Core\View::partial('partials/demo-notice', ['items' => array_merge($modules, $course ? [$course] : [])]) ?>
 
 <section class="sec">
   <div class="wrap">

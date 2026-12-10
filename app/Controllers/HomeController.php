@@ -10,10 +10,10 @@ final class HomeController extends Controller
 {
     public static function catalogueData(): array
     {
-        $modules = Database::all('SELECT m.*, (SELECT COUNT(*) FROM lessons l WHERE l.module_id = m.id AND ' . \App\Services\LearningService::VISIBLE . ') AS lesson_count FROM modules m WHERE m.status = "published" ORDER BY m.number');
-        $courses = Database::all('SELECT * FROM courses WHERE status = "published" ORDER BY position');
+        $modules = Database::all('SELECT m.*, (SELECT COUNT(*) FROM lessons l WHERE l.module_id = m.id AND ' . \App\Services\LearningService::VISIBLE . ') AS lesson_count FROM modules m WHERE m.status = "published"' . demo_filter('m') . ' ORDER BY m.number');
+        $courses = Database::all('SELECT * FROM courses c WHERE c.status = "published"' . demo_filter('c') . ' ORDER BY c.position');
         foreach ($courses as &$c) {
-            $c['modules'] = Database::all('SELECT m.number, m.title, m.slug FROM course_modules cm JOIN modules m ON m.id = cm.module_id WHERE cm.course_id = ? ORDER BY cm.position', [$c['id']]);
+            $c['modules'] = Database::all('SELECT m.number, m.title, m.slug FROM course_modules cm JOIN modules m ON m.id = cm.module_id WHERE cm.course_id = ? AND m.status = "published"' . demo_filter('m') . ' ORDER BY cm.position', [$c['id']]);
         }
         return [$modules, $courses];
     }
@@ -40,12 +40,12 @@ final class HomeController extends Controller
 
     public function module(string $slug): void
     {
-        $m = Database::one('SELECT m.*, CONCAT(u.first_name, " ", u.last_name) AS trainer_name, t.title AS trainer_title FROM modules m LEFT JOIN trainers t ON t.id = m.trainer_id LEFT JOIN users u ON u.id = t.user_id WHERE m.slug = ? AND m.status = "published"', [$slug]);
+        $m = Database::one('SELECT m.*, CONCAT(u.first_name, " ", u.last_name) AS trainer_name, t.title AS trainer_title FROM modules m LEFT JOIN trainers t ON t.id = m.trainer_id LEFT JOIN users u ON u.id = t.user_id WHERE m.slug = ? AND m.status = "published"' . demo_filter('m'), [$slug]);
         $this->notFoundUnless($m);
         $lessons = Database::all('SELECT l.title, l.duration_minutes, l.is_restricted FROM lessons l WHERE l.module_id = ? AND ' . \App\Services\LearningService::VISIBLE . ' ORDER BY ' . \App\Services\LearningService::ORDER, [$m['id']]);
-        $courses = Database::all('SELECT c.title, c.slug, c.duration_months FROM course_modules cm JOIN courses c ON c.id = cm.course_id WHERE cm.module_id = ? AND c.status = "published" ORDER BY c.position', [$m['id']]);
+        $courses = Database::all('SELECT c.title, c.slug, c.duration_months FROM course_modules cm JOIN courses c ON c.id = cm.course_id WHERE cm.module_id = ? AND c.status = "published"' . demo_filter('c') . ' ORDER BY c.position', [$m['id']]);
         $assessment = Database::one('SELECT title, pass_mark, duration_minutes FROM assessments WHERE module_id = ? AND status = "published" LIMIT 1', [$m['id']]);
-        $siblings = Database::all('SELECT number, title, slug FROM modules WHERE status = "published" ORDER BY number');
+        $siblings = Database::all('SELECT m.number, m.title, m.slug FROM modules m WHERE m.status = "published"' . demo_filter('m') . ' ORDER BY m.number');
         $this->view('public/module', compact('m', 'lessons', 'courses', 'assessment', 'siblings') + ['pageTitle' => $m['title']]);
     }
 
@@ -56,8 +56,8 @@ final class HomeController extends Controller
             throw new HttpException(404);
         }
         $dept = $map[$slug];
-        $modules = Database::all('SELECT * FROM modules WHERE department = ? AND status = "published" ORDER BY number', [$dept]);
-        $course = Database::one('SELECT * FROM courses WHERE slug = ? AND status = "published"', [$slug]);
+        $modules = Database::all('SELECT * FROM modules m WHERE m.department = ? AND m.status = "published"' . demo_filter('m') . ' ORDER BY m.number', [$dept]);
+        $course = Database::one('SELECT * FROM courses c WHERE c.slug = ? AND c.status = "published"' . demo_filter('c'), [$slug]);
         $this->view('public/department', ['dept' => $dept, 'modules' => $modules, 'course' => $course, 'pageTitle' => $dept === 'security' ? 'Département Presidential Security' : 'Département Diplomatic Protocol']);
     }
 

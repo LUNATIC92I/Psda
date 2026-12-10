@@ -6,6 +6,7 @@
 /storage/mail/*
 /storage/uploads/*
 /storage/cache/*
+/storage/backups/*
 !/storage/**/.gitkeep
 /public/assets/img/photos/*
 !/public/assets/img/photos/README.md

@@ -11,6 +11,7 @@ $lines = fn (string $s) => array_filter(array_map('trim', explode("\n", $s)));
     <p class="lede"><?= e($m['summary']) ?></p>
   </div>
 </header>
+<?= App\Core\View::partial('partials/demo-notice', ['items' => [$m]]) ?>
 
 <section class="sec sec--tight">
   <div class="wrap module-layout">
