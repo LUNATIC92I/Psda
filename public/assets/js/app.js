@@ -229,7 +229,12 @@
   $$('dialog.modal').forEach(d => {
     $$('[data-modal-close]', d).forEach(b => b.addEventListener('click', () => d.close()));
     d.addEventListener('click', e => { if (e.target === d) d.close(); });
+    // Reopen a form dialog after a failed server-side validation so the errors stay in view.
+    if (d.hasAttribute('data-open') && d.showModal) d.showModal();
   });
+
+  /* Filters that apply as soon as a value is chosen ------------------- */
+  $$('select[data-autosubmit]').forEach(s => s.addEventListener('change', () => s.form && s.form.submit()));
 
   /* Confirmation for destructive actions ------------------------------ */
   /* The form is resubmitted with its original submitter once the user has confirmed. */

@@ -9,7 +9,7 @@ namespace App\Support;
  */
 final class HtmlSanitizer
 {
-    private const TAGS = ['p', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'strong', 'em', 'b', 'i', 'blockquote', 'br', 'hr', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'a', 'span', 'aside'];
+    private const TAGS = ['p', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'strong', 'em', 'b', 'i', 'u', 'sub', 'sup', 'blockquote', 'br', 'hr', 'table', 'caption', 'thead', 'tbody', 'tr', 'th', 'td', 'a', 'span', 'aside', 'figure', 'figcaption', 'img', 'pre', 'code'];
 
     public static function clean(string $html): string
     {
@@ -49,8 +49,26 @@ final class HtmlSanitizer
                     continue;
                 }
                 $href = $tag === 'a' ? $child->getAttribute('href') : '';
+                $src = $tag === 'img' ? $child->getAttribute('src') : '';
+                $alt = $tag === 'img' ? $child->getAttribute('alt') : '';
+                $span = in_array($tag, ['td', 'th'], true) ? [$child->getAttribute('colspan'), $child->getAttribute('rowspan')] : ['', ''];
+                if ($tag === 'img' && !preg_match('#^(/[A-Za-z0-9_-]+)*/medias/[0-9]+$#', $src)) {
+                    // Only images uploaded through the platform (served after an access check) are kept.
+                    $node->removeChild($child);
+                    continue;
+                }
                 while ($child->attributes->length) {
                     $child->removeAttribute($child->attributes->item(0)->nodeName);
+                }
+                if ($tag === 'img') {
+                    $child->setAttribute('src', $src);
+                    $child->setAttribute('alt', mb_substr($alt, 0, 200));
+                    $child->setAttribute('loading', 'lazy');
+                }
+                foreach (['colspan' => $span[0], 'rowspan' => $span[1]] as $attr => $n) {
+                    if ($n !== '' && ctype_digit($n) && (int) $n > 1 && (int) $n < 50) {
+                        $child->setAttribute($attr, $n);
+                    }
                 }
                 if ($tag === 'a') {
                     if (preg_match('#^(https?://|/|mailto:)#i', $href)) {

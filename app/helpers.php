@@ -258,3 +258,18 @@ function lines(?string $text): array
 {
     return array_values(array_filter(array_map('trim', explode("\n", str_replace("\r", '', (string) $text))), fn ($l) => $l !== ''));
 }
+
+/** Embeddable player address for YouTube or Vimeo links (the only video hosts allowed by the CSP), or null. */
+function video_embed(?string $url): ?string
+{
+    if (!$url) {
+        return null;
+    }
+    if (preg_match('~(?:youtube\.com/watch\?v=|youtu\.be/|youtube\.com/embed/)([A-Za-z0-9_-]{11})~', $url, $m)) {
+        return 'https://www.youtube-nocookie.com/embed/' . $m[1];
+    }
+    if (preg_match('~vimeo\.com/(?:video/)?(\d+)~', $url, $m)) {
+        return 'https://player.vimeo.com/video/' . $m[1];
+    }
+    return null;
+}

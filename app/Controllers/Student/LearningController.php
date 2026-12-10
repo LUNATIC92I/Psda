@@ -37,7 +37,7 @@ final class LearningController extends Controller
             $e['modules'] = LearningService::modulesForCourse((int) $e['course_id']);
             foreach ($e['modules'] as &$m) {
                 $m['progress'] = LearningService::moduleProgress($uid, (int) $m['id']);
-                $m['lessons'] = (int) Database::value('SELECT COUNT(*) FROM lessons WHERE module_id = ? AND status = "published"', [$m['id']]);
+                $m['lessons'] = (int) Database::value('SELECT COUNT(*) FROM lessons l WHERE l.module_id = ? AND ' . LearningService::VISIBLE, [$m['id']]);
             }
         }
         unset($e, $m);
@@ -50,25 +50,29 @@ final class LearningController extends Controller
         $this->notFoundUnless($m);
         $this->accessibleModule((int) $m['id']);
         $uid = (int) Auth::id();
-        $lessons = Database::all('SELECT l.*, lp.completed_at FROM lessons l LEFT JOIN lesson_progress lp ON lp.lesson_id = l.id AND lp.user_id = ? WHERE l.module_id = ? AND l.status = "published" ORDER BY l.position', [$uid, $m['id']]);
+        $lessons = Database::all('SELECT l.*, lp.completed_at FROM lessons l LEFT JOIN lesson_progress lp ON lp.lesson_id = l.id AND lp.user_id = ? WHERE l.module_id = ? AND ' . LearningService::VISIBLE . ' ORDER BY ' . LearningService::ORDER, [$uid, $m['id']]);
         $assessments = Database::all('SELECT * FROM assessments WHERE module_id = ? AND status = "published"', [$m['id']]);
         foreach ($assessments as &$a) {
             $a['best'] = LearningService::bestResult($uid, (int) $a['id']);
             $a['used'] = LearningService::attemptsUsed($uid, (int) $a['id']);
         }
         unset($a);
-        $this->view('student/module', ['m' => $m, 'lessons' => $lessons, 'assessments' => $assessments, 'progress' => LearningService::moduleProgress($uid, (int) $m['id']), 'pageTitle' => $m['title']], 'dashboard');
+        $chapters = Database::all('SELECT id, title, summary FROM chapters WHERE module_id = ? AND status = "published" ORDER BY position, id', [$m['id']]);
+        $resources = Database::all('SELECT id, title, description, kind, url, mime, size, is_downloadable FROM resources WHERE owner_type = "module" AND owner_id = ? AND kind <> "image" ORDER BY position, id', [$m['id']]);
+        $this->view('student/module', ['m' => $m, 'lessons' => $lessons, 'chapters' => $chapters, 'resources' => $resources, 'assessments' => $assessments, 'progress' => LearningService::moduleProgress($uid, (int) $m['id']), 'pageTitle' => $m['title']], 'dashboard');
     }
 
     public function lesson(string $id): void
     {
-        $lesson = Database::one('SELECT l.*, m.slug AS module_slug, m.title AS module_title, m.number AS module_number FROM lessons l JOIN modules m ON m.id = l.module_id WHERE l.id = ? AND l.status = "published" AND m.status = "published"', [$this->int($id)]);
+        $lesson = Database::one('SELECT l.*, m.slug AS module_slug, m.title AS module_title, m.number AS module_number, m.is_demo AS module_demo, (SELECT title FROM chapters WHERE id = l.chapter_id) AS chapter_title FROM lessons l JOIN modules m ON m.id = l.module_id WHERE l.id = ? AND ' . LearningService::VISIBLE . ' AND m.status = "published"', [$this->int($id)]);
         $this->notFoundUnless($lesson);
         $this->accessibleModule((int) $lesson['module_id']);
         $uid = (int) Auth::id();
-        $siblings = Database::all('SELECT l.id, l.title, l.type, lp.completed_at FROM lessons l LEFT JOIN lesson_progress lp ON lp.lesson_id = l.id AND lp.user_id = ? WHERE l.module_id = ? AND l.status = "published" ORDER BY l.position', [$uid, $lesson['module_id']]);
+        $siblings = Database::all('SELECT l.id, l.title, l.type, lp.completed_at FROM lessons l LEFT JOIN lesson_progress lp ON lp.lesson_id = l.id AND lp.user_id = ? WHERE l.module_id = ? AND ' . LearningService::VISIBLE . ' ORDER BY ' . LearningService::ORDER, [$uid, $lesson['module_id']]);
         $idx = array_search((int) $lesson['id'], array_map('intval', array_column($siblings, 'id')), true);
+        $resources = Database::all('SELECT id, title, description, kind, url, mime, size, is_downloadable FROM resources WHERE owner_type = "lesson" AND owner_id = ? AND kind <> "image" ORDER BY position, id', [$lesson['id']]);
         $this->view('student/lesson', [
+            'resources' => $resources, 'restrictedNote' => Database::value('SELECT restricted_note FROM modules WHERE id = ?', [$lesson['module_id']]),
             'lesson' => $lesson, 'siblings' => $siblings,
             'prev' => $siblings[$idx - 1] ?? null, 'next' => $siblings[$idx + 1] ?? null,
             'done' => (bool) ($siblings[$idx]['completed_at'] ?? null),
@@ -79,7 +83,7 @@ final class LearningController extends Controller
 
     public function lessonFile(string $id): void
     {
-        $lesson = Database::one('SELECT * FROM lessons WHERE id = ? AND status = "published" AND file_path IS NOT NULL', [$this->int($id)]);
+        $lesson = Database::one('SELECT l.* FROM lessons l JOIN modules m ON m.id = l.module_id WHERE l.id = ? AND ' . LearningService::VISIBLE . ' AND m.status = "published" AND l.file_path IS NOT NULL', [$this->int($id)]);
         $this->notFoundUnless($lesson);
         $this->accessibleModule((int) $lesson['module_id']);
         Upload::stream($lesson['file_path'], preg_replace('/[^A-Za-z0-9_-]+/', '-', $lesson['title']) . '.pdf', 'application/pdf');
@@ -87,7 +91,7 @@ final class LearningController extends Controller
 
     public function completeLesson(string $id): void
     {
-        $lesson = Database::one('SELECT * FROM lessons WHERE id = ? AND status = "published"', [$this->int($id)]);
+        $lesson = Database::one('SELECT l.* FROM lessons l JOIN modules m ON m.id = l.module_id WHERE l.id = ? AND ' . LearningService::VISIBLE . ' AND m.status = "published"', [$this->int($id)]);
         $this->notFoundUnless($lesson);
         $this->accessibleModule((int) $lesson['module_id']);
         LearningService::completeLesson((int) Auth::id(), (int) $lesson['id']);
@@ -169,10 +173,14 @@ final class LearningController extends Controller
         $events = Database::all(
             'SELECT s.*, m.title AS module_title, CONCAT(u.first_name, " ", u.last_name) AS trainer FROM course_sessions s
              JOIN enrollments e ON e.course_id = s.course_id LEFT JOIN modules m ON m.id = s.module_id LEFT JOIN trainers t ON t.id = s.trainer_id LEFT JOIN users u ON u.id = t.user_id
-             WHERE e.user_id = ? AND s.starts_at BETWEEN ? AND ? ORDER BY s.starts_at',
+             WHERE e.user_id = ? AND e.status IN ("active","completed") AND s.starts_at BETWEEN ? AND ? ORDER BY s.starts_at',
             [Auth::id(), $start->format('Y-m-d 00:00:00'), $end->format('Y-m-d 23:59:59')]
         );
-        $upcoming = Database::all('SELECT s.* FROM course_sessions s JOIN enrollments e ON e.course_id = s.course_id WHERE e.user_id = ? AND s.starts_at >= ? ORDER BY s.starts_at LIMIT 6', [Auth::id(), now()]);
+        $upcoming = Database::all('SELECT s.*, m.title AS module_title FROM course_sessions s JOIN enrollments e ON e.course_id = s.course_id LEFT JOIN modules m ON m.id = s.module_id WHERE e.user_id = ? AND e.status IN ("active","completed") AND s.ends_at >= ? ORDER BY s.starts_at LIMIT 8', [Auth::id(), now()]);
+        foreach ($upcoming as &$u) {
+            $u['resources'] = Database::all('SELECT id, title, url, is_downloadable FROM resources WHERE owner_type = "session" AND owner_id = ? AND kind <> "image" ORDER BY position, id', [$u['id']]);
+        }
+        unset($u);
         $this->view('student/calendar', ['start' => $start, 'events' => $events, 'upcoming' => $upcoming, 'pageTitle' => 'Calendrier'], 'dashboard');
     }
 }

@@ -7,6 +7,12 @@ use App\Core\Database;
 
 final class LearningService
 {
+    /** A lesson is visible to students when it is published and so is its chapter (if any). The module is checked by callers. */
+    public const VISIBLE = 'l.status = "published" AND (l.chapter_id IS NULL OR EXISTS (SELECT 1 FROM chapters chv WHERE chv.id = l.chapter_id AND chv.status = "published"))';
+
+    /** Module-wide reading order: chapters in their order, then lessons without chapter. */
+    public const ORDER = '(SELECT cho.position FROM chapters cho WHERE cho.id = l.chapter_id) IS NULL, (SELECT cho.position FROM chapters cho WHERE cho.id = l.chapter_id), l.position, l.id';
+
     /** Active enrollment of a user for the course that contains this module, or null. */
     public static function enrollmentForModule(int $userId, int $moduleId): ?array
     {
@@ -52,10 +58,10 @@ final class LearningService
     {
         $lessons = (int) Database::value(
             'SELECT COUNT(*) FROM lessons l JOIN course_modules cm ON cm.module_id = l.module_id JOIN modules m ON m.id = l.module_id
-             WHERE cm.course_id = ? AND l.status = "published" AND m.status = "published"', [$courseId]);
+             WHERE cm.course_id = ? AND ' . self::VISIBLE . ' AND m.status = "published"', [$courseId]);
         $done = (int) Database::value(
             'SELECT COUNT(*) FROM lesson_progress lp JOIN lessons l ON l.id = lp.lesson_id JOIN course_modules cm ON cm.module_id = l.module_id JOIN modules m ON m.id = l.module_id
-             WHERE cm.course_id = ? AND lp.user_id = ? AND l.status = "published" AND m.status = "published"', [$courseId, $userId]);
+             WHERE cm.course_id = ? AND lp.user_id = ? AND ' . self::VISIBLE . ' AND m.status = "published"', [$courseId, $userId]);
         $assessments = (int) Database::value(
             'SELECT COUNT(*) FROM assessments a JOIN course_modules cm ON cm.module_id = a.module_id WHERE cm.course_id = ? AND a.status = "published"', [$courseId]);
         $passed = (int) Database::value(
@@ -70,11 +76,11 @@ final class LearningService
 
     public static function moduleProgress(int $userId, int $moduleId): int
     {
-        $total = (int) Database::value('SELECT COUNT(*) FROM lessons WHERE module_id = ? AND status = "published"', [$moduleId]);
+        $total = (int) Database::value('SELECT COUNT(*) FROM lessons l WHERE l.module_id = ? AND ' . self::VISIBLE, [$moduleId]);
         if (!$total) {
             return 0;
         }
-        $done = (int) Database::value('SELECT COUNT(*) FROM lesson_progress lp JOIN lessons l ON l.id = lp.lesson_id WHERE l.module_id = ? AND lp.user_id = ? AND l.status = "published"', [$moduleId, $userId]);
+        $done = (int) Database::value('SELECT COUNT(*) FROM lesson_progress lp JOIN lessons l ON l.id = lp.lesson_id WHERE l.module_id = ? AND lp.user_id = ? AND ' . self::VISIBLE, [$moduleId, $userId]);
         return (int) floor($done * 100 / $total);
     }
 

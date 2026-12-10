@@ -17,6 +17,22 @@ final class Upload
 
     public const MAX_BYTES = 5 * 1024 * 1024;
 
+    /** Teaching material: PDF, office documents and images. */
+    public const PEDAGOGY_TYPES = [
+        'application/pdf' => 'pdf',
+        'application/msword' => 'doc',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
+        'application/vnd.ms-excel' => 'xls',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
+        'application/vnd.ms-powerpoint' => 'ppt',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'pptx',
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+    ];
+
+    public const IMAGE_TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+
     /**
      * @return array{path:string, original:string, mime:string, size:int}
      */
@@ -66,7 +82,7 @@ final class Upload
         return ($path && $root && str_starts_with($path, $root . DIRECTORY_SEPARATOR) && is_file($path)) ? $path : null;
     }
 
-    public static function stream(string $relative, string $downloadName, string $mime): never
+    public static function stream(string $relative, string $downloadName, string $mime, bool $attachment = false): never
     {
         $path = self::absolute($relative);
         if (!$path) {
@@ -74,7 +90,7 @@ final class Upload
         }
         header('Content-Type: ' . $mime);
         header('Content-Length: ' . filesize($path));
-        header('Content-Disposition: inline; filename="' . addcslashes($downloadName, '"\\') . '"');
+        header('Content-Disposition: ' . ($attachment ? 'attachment' : 'inline') . '; filename="' . addcslashes($downloadName, '"\\') . '"');
         header('X-Content-Type-Options: nosniff');
         header('Cache-Control: private, no-store');
         readfile($path);

@@ -18,24 +18,49 @@ $nav = $isStudent ? [
     ['Profil', '/espace/profil', 'fa-regular fa-user', null],
 ] : [
     ['Tableau de bord', '/admin', 'fa-regular fa-compass', null, true],
+    ['§', 'Pédagogie'],
+    ['Pilotage académique', '/admin/academique', 'fa-solid fa-gauge-high', 'academic.view'],
+    ['Contenus à valider', '/admin/validation', 'fa-solid fa-stamp', 'courses.manage'],
+    ['Formations et modules', '/admin/formations', 'fa-solid fa-book', 'courses.manage'],
+    ['Calendrier', '/admin/calendrier', 'fa-regular fa-calendar', 'sessions.manage'],
+    ['Évaluations', '/admin/evaluations', 'fa-regular fa-pen-to-square', 'assessments.manage'],
+    ['Corrections', '/admin/corrections', 'fa-solid fa-marker', 'grading.manage'],
+    ['Résultats', '/admin/resultats', 'fa-solid fa-chart-simple', 'results.view'],
+    ['Certifications', '/admin/certifications', 'fa-solid fa-award', 'certificates.view'],
+    ['§', 'Participants'],
     ['Candidatures', '/admin/candidatures', 'fa-regular fa-folder-open', 'applications.manage'],
     ['Étudiants', '/admin/etudiants', 'fa-solid fa-user-graduate', 'students.view'],
+    ['§', 'Équipe'],
     ['Formateurs', '/admin/formateurs', 'fa-solid fa-chalkboard-user', 'trainers.manage'],
-    ['Formations et modules', '/admin/formations', 'fa-solid fa-book', 'courses.manage'],
-    ['Calendrier', '/admin/calendrier', 'fa-regular fa-calendar', 'courses.manage'],
-    ['Évaluations', '/admin/evaluations', 'fa-regular fa-pen-to-square', 'assessments.manage'],
-    ['Certifications', '/admin/certifications', 'fa-solid fa-award', 'certificates.view'],
+    ['Personnel administratif', '/admin/personnel', 'fa-solid fa-id-badge', 'staff.view'],
+    ['Comptes et rôles', '/admin/utilisateurs', 'fa-solid fa-user-shield', 'users.manage'],
+    ['§', 'Finances'],
     ['Abonnements', '/admin/abonnements', 'fa-solid fa-arrows-rotate', 'billing.view'],
     ['Échéances', '/admin/echeances', 'fa-regular fa-clock', 'billing.view'],
     ['Transactions', '/admin/transactions', 'fa-solid fa-money-bill-transfer', 'billing.view'],
     ['Remboursements', '/admin/remboursements', 'fa-solid fa-rotate-left', 'billing.view'],
     ['Webhooks', '/admin/webhooks', 'fa-solid fa-satellite-dish', 'billing.view'],
+    ['§', 'Pilotage'],
     ['Rapports', '/admin/rapports', 'fa-solid fa-chart-line', 'reports.view'],
     ['Notifications', '/admin/notifications', 'fa-regular fa-bell', 'notifications.send'],
-    ['Personnel et rôles', '/admin/utilisateurs', 'fa-solid fa-user-shield', 'users.manage'],
+    ['Données de démonstration', '/admin/demo', 'fa-solid fa-flask', 'demo.manage'],
     ['Journal d\'audit', '/admin/journal', 'fa-solid fa-list-check', 'audit.view'],
 ];
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+// Keep only the entries the user may open, and the group titles that still have entries under them.
+$visible = [];
+foreach ($nav as $item) {
+    if ($item[0] === '§' || !$item[3] || Auth::can($item[3])) {
+        $visible[] = $item;
+    }
+}
+$nav = [];
+foreach ($visible as $i => $item) {
+    if ($item[0] === '§' && (!isset($visible[$i + 1]) || $visible[$i + 1][0] === '§')) {
+        continue;
+    }
+    $nav[] = $item;
+}
 ?>
 <!doctype html>
 <html lang="fr" data-theme="light">
@@ -49,8 +74,7 @@ $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
   <a class="side__brand" href="<?= e(url('/')) ?>"><?= svg_inline('emblem', 'side__seal') ?><span><strong>PSDA</strong><small><?= $isStudent ? 'Espace participant' : 'Administration' ?></small></span></a>
   <nav class="side__nav" data-side-nav>
     <span class="side__indicator" aria-hidden="true"></span>
-    <?php foreach ($nav as $item): [$label, $href, $icon, $perm] = $item; $exact = $item[4] ?? false;
-      if ($perm && !Auth::can($perm)) continue;
+    <?php foreach ($nav as $item): if ($item[0] === '§') { echo '<span class="side__group">' . e($item[1]) . '</span>'; continue; } [$label, $href, $icon, $perm] = $item; $exact = $item[4] ?? false;
       $active = $exact ? $path === $href : str_starts_with($path, $href); ?>
       <a href="<?= e(url($href)) ?>" class="<?= $active ? 'is-active' : '' ?>" data-tip="<?= e($label) ?>"<?= $active ? ' aria-current="page"' : '' ?>><i class="<?= e($icon) ?>" aria-hidden="true"></i><span><?= e($label) ?></span><?php if ($href === '/espace/notifications' && $unread): ?><em class="side__count" data-unread-count><?= $unread ?></em><?php endif; ?></a>
     <?php endforeach; ?>
@@ -85,5 +109,6 @@ $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 <script src="<?= e(asset('js/app.js')) ?>"></script>
 <script src="<?= e(asset('js/dashboard.js')) ?>"></script>
 <script src="<?= e(asset('js/ui.js')) ?>"></script>
+<?php if (!$isStudent): ?><script src="<?= e(asset('js/editor.js')) ?>"></script><?php endif; ?>
 </body>
 </html>

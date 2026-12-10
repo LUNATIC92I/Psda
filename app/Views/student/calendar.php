@@ -7,7 +7,8 @@ $tz = new DateTimeZone((string) App\Core\Env::get('APP_TIMEZONE', 'Africa/Abidja
 foreach ($events as $ev) { $d = (new DateTime($ev['starts_at'] . ' UTC'))->setTimezone($tz); $byDay[(int) $d->format('j')][] = $ev + ['time' => $d->format('H\hi')]; }
 $today = (new DateTime('now', $tz));
 $isThisMonth = $today->format('Y-m') === $start->format('Y-m');
-$kinds = ['lecture' => 'Cours', 'workshop' => 'Atelier', 'exercise' => 'Exercice', 'exam' => 'Examen', 'ceremony' => 'Cérémonie'];
+$kinds = SESSION_KINDS;
+$state = ['postponed' => '<span class="badge badge--wait">Reportée</span>', 'cancelled' => '<span class="badge badge--alert">Annulée</span>'];
 ?>
 <div class="dhead">
   <div><span class="label">Planning</span><h1><?= e(ucfirst($months[(int) $start->format('n') - 1]) . ' ' . $start->format('Y')) ?></h1></div>
@@ -25,14 +26,24 @@ $kinds = ['lecture' => 'Cours', 'workshop' => 'Atelier', 'exercise' => 'Exercice
       <?php for ($d = 1; $d <= $days; $d++): ?>
         <div class="calendar__d <?= $isThisMonth && (int) $today->format('j') === $d ? 'is-today' : '' ?> <?= empty($byDay[$d]) ? 'is-empty' : '' ?>" role="gridcell">
           <span class="calendar__n"><?= $d ?></span>
-          <?php foreach ($byDay[$d] ?? [] as $ev): ?><span class="calendar__e <?= $ev['kind'] === 'exam' ? 'calendar__e--exam' : '' ?>"><?= e($ev['time']) ?> · <?= e($ev['title']) ?></span><?php endforeach; ?>
+          <?php foreach ($byDay[$d] ?? [] as $ev): ?><span class="calendar__e calendar__e--<?= e($ev['kind']) ?><?= $ev['status'] !== 'scheduled' ? ' is-' . e($ev['status']) : '' ?>" title="<?= e(($kinds[$ev['kind']] ?? '') . ($ev['status'] === 'cancelled' ? ' · annulée' : ($ev['status'] === 'postponed' ? ' · reportée' : ''))) ?>"><?= e($ev['time']) ?> · <?= e($ev['title']) ?></span><?php endforeach; ?>
         </div>
       <?php endfor; ?>
     </div>
   </section>
   <section class="panel c-4">
     <div class="panel__head"><h2>À venir</h2></div>
-    <?php if ($upcoming): ?><ul class="list"><?php foreach ($upcoming as $s): ?><li><span><?= e($s['title']) ?><br><span class="meta"><?= e(fr_date($s['starts_at'], true)) ?> · <?= e($s['location']) ?> · <?= e($kinds[$s['kind']] ?? '') ?></span></span></li><?php endforeach; ?></ul>
+    <?php if ($upcoming): ?><ul class="list sess-list"><?php foreach ($upcoming as $s): ?>
+      <li><div>
+        <strong<?= $s['status'] === 'cancelled' ? ' class="is-struck"' : '' ?>><?= e($s['title']) ?></strong> <?= $state[$s['status']] ?? '' ?>
+        <span class="meta"><?= e(fr_date($s['starts_at'], true)) ?> à <?= e(substr($s['ends_at'], 11, 5)) ?> · <?= e($kinds[$s['kind']] ?? '') ?><?= $s['location'] ? ' · ' . e($s['location']) : '' ?></span>
+        <?php if ($s['status_note']): ?><span class="small"><?= e($s['status_note']) ?></span><?php endif; ?>
+        <?php if ($s['instructions'] && $s['status'] !== 'cancelled'): ?><span class="small muted"><?= nl2br(e($s['instructions'])) ?></span><?php endif; ?>
+        <?php if ($s['status'] !== 'cancelled' && ($s['video_url'] || $s['resources'])): ?><span class="sess-links">
+          <?php if ($s['video_url']): ?><a class="btn btn--small" href="<?= e($s['video_url']) ?>" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-video"></i> Rejoindre en ligne</a><?php endif; ?>
+          <?php foreach ($s['resources'] as $r): ?><a class="small" href="<?= e($r['url'] ?: url('/espace/ressources/' . $r['id'])) ?>"<?= $r['url'] ? ' target="_blank" rel="noopener noreferrer"' : ' data-no-transition' ?>><i class="fa-regular fa-file"></i> <?= e($r['title']) ?></a><?php endforeach; ?>
+        </span><?php endif; ?>
+      </div></li><?php endforeach; ?></ul>
     <?php else: ?><p class="muted">Aucune séance programmée.</p><?php endif; ?>
   </section>
 </div>
