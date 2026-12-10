@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use App\Controllers\HomeController;
+use App\Controllers\TrainerProfileController;
 use App\Controllers\AuthController;
 use App\Controllers\ApplicationController;
 use App\Controllers\PaymentController;
@@ -16,6 +17,9 @@ $router->get('/formations', [HomeController::class, 'catalogue']);
 $router->get('/formations/{slug}', [HomeController::class, 'module']);
 $router->get('/departements/{slug}', [HomeController::class, 'department']);
 $router->get('/academie', [HomeController::class, 'academy']);
+$router->get('/formateurs', [TrainerProfileController::class, 'index']);
+$router->get('/formateurs/{slug}', [TrainerProfileController::class, 'show']);
+$router->get('/formateurs/{slug}/photo', [TrainerProfileController::class, 'photo']);
 $router->get('/informations/{slug}', [HomeController::class, 'legal']);
 $router->get('/verification', [HomeController::class, 'verifyForm']);
 $router->get('/verification/{code}', [HomeController::class, 'verify']);
@@ -81,7 +85,17 @@ $router->get('/admin/documents/{id}', [Admin\ApplicationController::class, 'docu
 $router->get('/admin/etudiants', [Admin\StudentController::class, 'index'], ['staff', 'perm:students.view']);
 $router->get('/admin/etudiants/{id}', [Admin\StudentController::class, 'show'], ['staff', 'perm:students.view']);
 $router->post('/admin/etudiants/{id}/statut', [Admin\StudentController::class, 'toggle'], ['staff', 'perm:students.manage']);
+$router->get('/admin/personnel', [Admin\StaffController::class, 'index'], ['staff', 'perm:staff.view']);
+$router->get('/admin/personnel/nouveau', [Admin\StaffController::class, 'create'], ['staff', 'perm:staff.manage']);
+$router->post('/admin/personnel', [Admin\StaffController::class, 'store'], ['staff', 'perm:staff.manage']);
+$router->get('/admin/personnel/{id}', [Admin\StaffController::class, 'show'], ['staff', 'perm:staff.view']);
+$router->post('/admin/personnel/{id}', [Admin\StaffController::class, 'update'], ['staff', 'perm:staff.manage']);
+$router->get('/admin/personnel/{id}/photo', [Admin\StaffController::class, 'photoFile'], ['staff', 'perm:staff.view']);
 $router->get('/admin/formateurs', [Admin\TrainerController::class, 'index'], ['staff', 'perm:trainers.manage']);
+$router->get('/admin/formateurs/nouveau', [Admin\TrainerController::class, 'create'], ['staff', 'perm:trainers.manage']);
+$router->get('/admin/formateurs/{id}', [Admin\TrainerController::class, 'show'], ['staff', 'perm:trainers.manage']);
+$router->get('/admin/formateurs/{id}/photo', [Admin\TrainerController::class, 'photo'], ['staff']);
+$router->get('/admin/formateurs/{id}/cv', [Admin\TrainerController::class, 'cv'], ['staff', 'perm:trainers.manage']);
 $router->post('/admin/formateurs', [Admin\TrainerController::class, 'store'], ['staff', 'perm:trainers.manage']);
 $router->post('/admin/formateurs/{id}', [Admin\TrainerController::class, 'update'], ['staff', 'perm:trainers.manage']);
 $router->get('/admin/formateurs/{id}/carte', [Admin\TrainerController::class, 'card'], ['staff', 'perm:trainers.manage']);

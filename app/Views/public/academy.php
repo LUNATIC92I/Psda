@@ -27,7 +27,7 @@
     <div class="sec-head"><div class="sec-head__k"><span class="label" style="color:var(--bronze-soft)">Corps enseignant</span></div><div class="sec-head__t"><h2 class="h1">Les formateurs</h2></div></div>
     <div class="skills">
       <?php foreach ($trainers as $t): ?>
-      <div class="skill"><span class="label"><?= e($t['title']) ?></span><h3><?= e($t['name']) ?></h3><p><?= e($t['specialty']) ?></p></div>
+      <a class="skill skill--link" href="<?= e(url('/formateurs/' . $t['slug'])) ?>"><span class="label"><?= e($t['title']) ?></span><h3><?= e($t['name']) ?></h3><p><?= e($t['specialty']) ?></p></a>
       <?php endforeach; ?>
     </div>
   </div>

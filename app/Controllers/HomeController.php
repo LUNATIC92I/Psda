@@ -63,7 +63,8 @@ final class HomeController extends Controller
 
     public function academy(): void
     {
-        $trainers = Database::all('SELECT t.title, t.specialty, CONCAT(u.first_name, " ", u.last_name) AS name FROM trainers t JOIN users u ON u.id = t.user_id WHERE t.status = "active" ORDER BY t.id');
+        // Only trainers who authorised publication; demonstration profiles are never shown as real people.
+        $trainers = Database::all('SELECT t.slug, t.title, t.specialty, CONCAT(u.first_name, " ", u.last_name) AS name FROM trainers t JOIN users u ON u.id = t.user_id WHERE t.is_public = 1 AND t.is_demo = 0 AND t.status = "active" AND u.status = "active" ORDER BY u.last_name');
         $this->view('public/academy', ['trainers' => $trainers, 'pageTitle' => 'L\'Académie']);
     }
 
