@@ -197,6 +197,16 @@ t('Personnel et formateurs fictifs absents du site public', !str_contains($pubAl
 $demoSlug = (string) $db('SELECT slug FROM trainers WHERE is_demo = 1 AND slug IS NOT NULL LIMIT 1');
 t('Profil de formateur fictif introuvable publiquement', $demoSlug === '' || req('GET', '/formateurs/' . $demoSlug)['status'] === 404);
 
+echo "\nRecueils et contenus enrichis\n";
+$mslug = (string) $db('SELECT m.slug FROM modules m JOIN course_modules cm ON cm.module_id = m.id JOIN enrollments e ON e.course_id = cm.course_id JOIN users u ON u.id = e.user_id WHERE u.email = "etudiant@demo.psda.local" AND m.status = "published" ORDER BY m.number LIMIT 1');
+$book = req('GET', "/espace/modules/$mslug/recueil", [], $sj);
+t('Recueil imprimable du module (participant inscrit)', $book['status'] === 200 && clean($book['body']) && str_contains($book['body'], 'Exemplaire personnel') && str_contains($book['body'], 'Objectifs de la leçon'), (string) $book['status']);
+t('Recueil refusé hors espace participant', req('GET', "/espace/modules/$mslug/recueil", [], $aj)['status'] !== 200 && req('GET', "/espace/modules/$mslug/recueil")['status'] === 302);
+$mod = req('GET', "/espace/modules/$mslug", [], $sj)['body'];
+t('Module : chapitres, exercices et textes officiels', str_contains($mod, 'Recueil imprimable') && str_contains($mod, 'chap') && (str_contains($mod, 'legal.un.org') || $mslug !== 'protection-rapprochee'));
+$pub = req('GET', '/formations/' . (string) $db('SELECT slug FROM modules WHERE is_demo = 1 ORDER BY number LIMIT 1'));
+t('Page publique : aucun formateur fictif nommé, chapitres affichés', $pub['status'] === 200 && !preg_match('/KOUASSI|DIALLO|MENSAH/', $pub['body']) && str_contains($pub['body'], 'programme__chap'));
+
 echo "\nDonnées de démonstration\n";
 $xj = tempnam(sys_get_temp_dir(), 'xj');
 $tok = token(req('GET', '/connexion', [], $xj)['body']);

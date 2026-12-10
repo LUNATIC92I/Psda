@@ -40,13 +40,20 @@ final class HomeController extends Controller
 
     public function module(string $slug): void
     {
-        $m = Database::one('SELECT m.*, CONCAT(u.first_name, " ", u.last_name) AS trainer_name, t.title AS trainer_title FROM modules m LEFT JOIN trainers t ON t.id = m.trainer_id LEFT JOIN users u ON u.id = t.user_id WHERE m.slug = ? AND m.status = "published"' . demo_filter('m'), [$slug]);
+        $m = Database::one('SELECT m.*, CONCAT(u.first_name, " ", u.last_name) AS trainer_name, t.title AS trainer_title, t.slug AS trainer_slug FROM modules m
+            LEFT JOIN trainers t ON t.id = m.trainer_id AND t.is_public = 1 AND t.is_demo = 0 AND t.status = "active"
+            LEFT JOIN users u ON u.id = t.user_id AND u.status = "active" WHERE m.slug = ? AND m.status = "published"' . demo_filter('m'), [$slug]);
         $this->notFoundUnless($m);
-        $lessons = Database::all('SELECT l.title, l.duration_minutes, l.is_restricted FROM lessons l WHERE l.module_id = ? AND ' . \App\Services\LearningService::VISIBLE . ' ORDER BY ' . \App\Services\LearningService::ORDER, [$m['id']]);
+        $lessons = Database::all('SELECT l.title, l.kind, l.duration_minutes, l.is_restricted, l.chapter_id, c.title AS chapter_title FROM lessons l LEFT JOIN chapters c ON c.id = l.chapter_id WHERE l.module_id = ? AND ' . \App\Services\LearningService::VISIBLE . ' ORDER BY ' . \App\Services\LearningService::ORDER, [$m['id']]);
         $courses = Database::all('SELECT c.title, c.slug, c.duration_months FROM course_modules cm JOIN courses c ON c.id = cm.course_id WHERE cm.module_id = ? AND c.status = "published"' . demo_filter('c') . ' ORDER BY c.position', [$m['id']]);
-        $assessment = Database::one('SELECT title, pass_mark, duration_minutes FROM assessments WHERE module_id = ? AND status = "published" LIMIT 1', [$m['id']]);
+        // Only trainers who authorised a public profile are named; demonstration profiles never are.
+        if (!$m['trainer_slug'] || !$m['trainer_name']) {
+            $m['trainer_name'] = null;
+        }
+        $assessments = Database::all('SELECT title, kind, pass_mark, grading_scale FROM assessments WHERE module_id = ? AND status = "published" ORDER BY id', [$m['id']]);
+        $assessment = $assessments[0] ?? null;
         $siblings = Database::all('SELECT m.number, m.title, m.slug FROM modules m WHERE m.status = "published"' . demo_filter('m') . ' ORDER BY m.number');
-        $this->view('public/module', compact('m', 'lessons', 'courses', 'assessment', 'siblings') + ['pageTitle' => $m['title']]);
+        $this->view('public/module', compact('m', 'lessons', 'courses', 'assessment', 'assessments', 'siblings') + ['pageTitle' => $m['title']]);
     }
 
     public function department(string $slug): void

@@ -49,6 +49,10 @@ return [
     ]],
   ],
   'protocole-diplomatique' => [
+    'resources' => [
+      ['Convention de Vienne sur les relations diplomatiques (1961)', 'Texte officiel publié par l\'Organisation des Nations unies, version française (PDF).', 'https://legal.un.org/ilc/texts/instruments/french/conventions/9_1_1961.pdf'],
+      ['Convention de Vienne sur les relations consulaires (1963)', 'Texte officiel publié par l\'Organisation des Nations unies, version française (PDF).', 'https://legal.un.org/ilc/texts/instruments/french/conventions/9_2_1963.pdf'],
+    ],
     'chapters' => [
       ['Droit et usages diplomatiques', 'Fondements juridiques et règles de courtoisie internationale.', ['Relations diplomatiques', 'Protocole consulaire', 'Étiquette internationale', 'Atelier : rédaction d\'une note verbale']],
       ['Sommets et communication', 'Organiser une rencontre internationale et en porter la parole.', ['Organisation des sommets internationaux', 'Communication institutionnelle', 'Étude de cas : sommet régional et crise médiatique']],

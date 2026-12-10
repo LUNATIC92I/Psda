@@ -55,6 +55,7 @@ $router->post('/espace/notifications/{id}/lue', [Student\DashboardController::cl
 $router->post('/espace/notifications/tout-lire', [Student\DashboardController::class, 'readAll'], ['auth']);
 $router->get('/espace/formations', [Student\LearningController::class, 'courses'], ['student']);
 $router->get('/espace/modules/{slug}', [Student\LearningController::class, 'module'], ['student']);
+$router->get('/espace/modules/{slug}/recueil', [Student\LearningController::class, 'courseBook'], ['student']);
 $router->get('/espace/lecons/{id}', [Student\LearningController::class, 'lesson'], ['student']);
 $router->get('/espace/ressources/{id}', [Admin\ResourceController::class, 'studentDownload'], ['student']);
 $router->get('/espace/lecons/{id}/fichier', [Student\LearningController::class, 'lessonFile'], ['student']);

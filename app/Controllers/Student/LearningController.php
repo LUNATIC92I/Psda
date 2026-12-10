@@ -62,13 +62,26 @@ final class LearningController extends Controller
         $this->view('student/module', ['m' => $m, 'lessons' => $lessons, 'chapters' => $chapters, 'resources' => $resources, 'assessments' => $assessments, 'progress' => LearningService::moduleProgress($uid, (int) $m['id']), 'pageTitle' => $m['title']], 'dashboard');
     }
 
+    /** Printable course book of a module (enrolled participants only), personalised to discourage redistribution. */
+    public function courseBook(string $slug): void
+    {
+        $m = Database::one('SELECT * FROM modules WHERE slug = ? AND status = "published"', [$slug]);
+        $this->notFoundUnless($m);
+        $this->accessibleModule((int) $m['id']);
+        $lessons = Database::all('SELECT l.id, l.title, l.kind, l.body, l.duration_minutes, l.is_restricted, l.video_url, l.file_path, l.chapter_id, c.title AS chapter_title, c.summary AS chapter_summary
+            FROM lessons l LEFT JOIN chapters c ON c.id = l.chapter_id WHERE l.module_id = ? AND ' . LearningService::VISIBLE . ' ORDER BY ' . LearningService::ORDER, [$m['id']]);
+        $u = Auth::user();
+        \App\Core\Audit::log('course_book.viewed', 'module', (int) $m['id']);
+        $this->view('documents/course-book', ['m' => $m, 'lessons' => $lessons, 'reader' => $u['first_name'] . ' ' . $u['last_name'], 'pageTitle' => 'Recueil · Module ' . $m['number']], 'document');
+    }
+
     public function lesson(string $id): void
     {
         $lesson = Database::one('SELECT l.*, m.slug AS module_slug, m.title AS module_title, m.number AS module_number, m.is_demo AS module_demo, (SELECT title FROM chapters WHERE id = l.chapter_id) AS chapter_title FROM lessons l JOIN modules m ON m.id = l.module_id WHERE l.id = ? AND ' . LearningService::VISIBLE . ' AND m.status = "published"', [$this->int($id)]);
         $this->notFoundUnless($lesson);
         $this->accessibleModule((int) $lesson['module_id']);
         $uid = (int) Auth::id();
-        $siblings = Database::all('SELECT l.id, l.title, l.type, lp.completed_at FROM lessons l LEFT JOIN lesson_progress lp ON lp.lesson_id = l.id AND lp.user_id = ? WHERE l.module_id = ? AND ' . LearningService::VISIBLE . ' ORDER BY ' . LearningService::ORDER, [$uid, $lesson['module_id']]);
+        $siblings = Database::all('SELECT l.id, l.title, l.type, l.chapter_id, (SELECT title FROM chapters WHERE id = l.chapter_id) AS chapter_title, lp.completed_at FROM lessons l LEFT JOIN lesson_progress lp ON lp.lesson_id = l.id AND lp.user_id = ? WHERE l.module_id = ? AND ' . LearningService::VISIBLE . ' ORDER BY ' . LearningService::ORDER, [$uid, $lesson['module_id']]);
         $idx = array_search((int) $lesson['id'], array_map('intval', array_column($siblings, 'id')), true);
         $resources = Database::all('SELECT id, title, description, kind, url, mime, size, is_downloadable FROM resources WHERE owner_type = "lesson" AND owner_id = ? AND kind <> "image" ORDER BY position, id', [$lesson['id']]);
         $this->view('student/lesson', [

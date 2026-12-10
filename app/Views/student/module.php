@@ -16,7 +16,7 @@ $n = 0;
 <div class="cols">
   <div class="c-8">
     <section class="panel">
-      <div class="panel__head"><h2>Contenu du module</h2><span class="small muted"><?= count($lessons) ?> leçon(s)</span></div>
+      <div class="panel__head"><h2>Contenu du module</h2><span class="panel__aside"><span class="small muted"><?= count($lessons) ?> leçon(s)</span><?php if ($lessons): ?><a class="btn btn--small" href="<?= e(url('/espace/modules/' . $m['slug'] . '/recueil')) ?>" target="_blank" rel="noopener" data-no-transition><i class="fa-solid fa-book-open" aria-hidden="true"></i> Recueil imprimable</a><?php endif; ?></span></div>
       <?php if (!$lessons): ?><div class="empty">Les leçons de ce module seront publiées prochainement.</div><?php endif; ?>
       <?php foreach ($groups as $g): if (!$g['lessons']) continue; ?>
         <div class="chap chap--student">

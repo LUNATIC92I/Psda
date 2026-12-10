@@ -3,6 +3,9 @@
 // operational techniques are taught exclusively in supervised in-person sessions.
 return [
   'protection-rapprochee' => [
+    'resources' => [
+      ['Convention sur la prévention et la répression des infractions contre les personnes jouissant d\'une protection internationale (1973)', 'Texte officiel publié par l\'Organisation des Nations unies, version française (PDF).', 'https://legal.un.org/ilc/texts/instruments/french/conventions/9_4_1973.pdf'],
+    ],
     'chapters' => [
       ['Cadre et principes', 'Missions, limites, droit applicable et déontologie.', ['Fondamentaux de la protection des personnalités', 'Déontologie et cadre juridique']],
       ['Préparer une mission', 'Évaluer les risques, communiquer et rédiger.', ['Évaluation générale des risques', 'Communication professionnelle', 'Exercice : note de sûreté d\'un déplacement']],

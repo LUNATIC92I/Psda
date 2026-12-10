@@ -24,7 +24,8 @@
     <section class="panel">
       <div class="panel__head"><h2>Sommaire</h2></div>
       <ol class="lesson-nav">
-        <?php foreach ($siblings as $s): ?>
+        <?php $chap = false; foreach ($siblings as $s): ?>
+        <?php if ($s['chapter_id'] && $s['chapter_id'] !== $chap): $chap = $s['chapter_id']; ?><li class="lesson-nav__chap"><?= e($s['chapter_title']) ?></li><?php endif; ?>
         <li class="<?= $s['completed_at'] ? 'done' : '' ?>"><a class="<?= (int) $s['id'] === (int) $lesson['id'] ? 'is-current' : '' ?>" href="<?= e(url('/espace/lecons/' . $s['id'])) ?>"><i class="<?= $s['completed_at'] ? 'fa-solid fa-check' : 'fa-regular fa-circle' ?>"></i><?= e($s['title']) ?></a></li>
         <?php endforeach; ?>
       </ol>

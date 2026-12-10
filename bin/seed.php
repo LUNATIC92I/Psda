@@ -215,6 +215,12 @@ foreach ($enr['modules'] as $slug => $data) {
     if (!$mid) {
         continue;
     }
+    foreach ($data['resources'] ?? [] as $rpos => [$title, $desc, $url]) {
+        if (!Database::value('SELECT id FROM resources WHERE owner_type = "module" AND owner_id = ? AND url = ?', [$mid, $url])) {
+            Database::insert('resources', ['owner_type' => 'module', 'owner_id' => $mid, 'kind' => 'link', 'title' => mb_substr($title, 0, 190), 'description' => $desc, 'url' => $url, 'is_downloadable' => 0, 'position' => $rpos + 1, 'is_demo' => 1, 'created_at' => $now]);
+            $added++;
+        }
+    }
     foreach ($data['new'] as [$title, $kind, $minutes, $restricted, $body]) {
         if (!Database::value('SELECT id FROM lessons WHERE module_id = ? AND title = ?', [$mid, $title])) {
             Database::insert('lessons', ['module_id' => $mid, 'title' => $title, 'kind' => $kind, 'type' => 'text', 'body' => $body, 'duration_minutes' => $minutes,

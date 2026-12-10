@@ -23,12 +23,13 @@ $lines = fn (string $s) => array_filter(array_map('trim', explode("\n", $s)));
       </ol>
 
       <span class="label">Programme détaillé</span>
-      <h2 style="margin-top:12px">Chapitres</h2>
-      <ol class="programme">
-        <?php foreach ($lessons as $l): ?>
-        <li><?= e($l['title']) ?> <span class="small muted">· <?= (int) $l['duration_minutes'] ?> min<?= $l['is_restricted'] ? ' · en présentiel' : '' ?></span></li>
-        <?php endforeach; ?>
-      </ol>
+      <h2 style="margin-top:12px"><?= array_filter(array_column($lessons, 'chapter_id')) ? 'Chapitres et leçons' : 'Leçons' ?></h2>
+      <?php $chap = false; $open = false; foreach ($lessons as $l): ?>
+        <?php if ($l['chapter_id'] !== $chap): $chap = $l['chapter_id']; if ($open): ?></ol><?php endif; ?>
+          <?php if ($l['chapter_title']): ?><h3 class="programme__chap"><?= e($l['chapter_title']) ?></h3><?php endif; ?>
+          <ol class="programme"><?php $open = true; endif; ?>
+        <li><?= e($l['title']) ?> <span class="small muted">· <?= e(LESSON_KINDS[$l['kind']] ?? 'Leçon') ?> · <?= (int) $l['duration_minutes'] ?> min<?= $l['is_restricted'] ? ' · en présentiel' : '' ?></span></li>
+      <?php endforeach; if ($open): ?></ol><?php endif; ?>
       <?php if ($m['restricted_note']): ?>
       <div class="restricted"><i class="fa-solid fa-building-columns"></i><span><?= e($m['restricted_note']) ?></span></div>
       <?php endif; ?>
@@ -45,9 +46,9 @@ $lines = fn (string $s) => array_filter(array_map('trim', explode("\n", $s)));
     <aside class="module-layout__side">
       <dl class="facts">
         <dt>Durée</dt><dd><?= (int) $m['duration_hours'] ?> heures sur <?= (int) $m['duration_weeks'] ?> semaines</dd>
-        <dt>Chapitres</dt><dd><?= count($lessons) ?></dd>
-        <?php if ($assessment): ?><dt>Évaluation</dt><dd>QCM, seuil de réussite <?= (int) $assessment['pass_mark'] ?> %</dd><?php endif; ?>
-        <?php if ($m['trainer_name']): ?><dt>Responsable</dt><dd><?= e($m['trainer_name']) ?><br><span class="small muted"><?= e($m['trainer_title']) ?></span></dd><?php endif; ?>
+        <dt>Leçons</dt><dd><?= count($lessons) ?></dd>
+        <?php if ($assessments): ?><dt>Évaluations</dt><dd><?php foreach ($assessments as $a): ?><?= e(ASSESSMENT_KINDS[$a['kind']] ?? $a['kind']) ?>, seuil <?= (int) $a['pass_mark'] ?> %<br><?php endforeach; ?></dd><?php endif; ?>
+        <?php if ($m['trainer_name']): ?><dt>Responsable</dt><dd><a href="<?= e(url('/formateurs/' . $m['trainer_slug'])) ?>"><?= e($m['trainer_name']) ?></a><br><span class="small muted"><?= e($m['trainer_title']) ?></span></dd><?php endif; ?>
         <dt>Inclus dans</dt><dd><?php foreach ($courses as $c): ?><?= e($c['title']) ?><br><?php endforeach; ?></dd>
         <dt>Tarif</dt><dd><?= e(money(360000)) ?> par trimestre</dd>
       </dl>
