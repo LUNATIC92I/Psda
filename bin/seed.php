@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 /*
  * Usage:
- *   php bin/seed.php            reference data: roles, permissions, catalogue, super administrator
- *   php bin/seed.php --demo     adds the demonstration environment (staff and a test participant)
+ *   php bin/seed.php               reference data only: roles, permissions, super administrator
+ *   php bin/seed.php --catalogue   adds the sample programme, flagged DEMO (never presented as official)
+ *   php bin/seed.php --demo        sample programme plus demonstration accounts (staff, trainers, a test participant)
+ *
+ * The real programme of the academy is entered by its team from the administration.
  *
  * The super administrator is created from ADMIN_EMAIL / ADMIN_PASSWORD. If ADMIN_PASSWORD is empty,
  * a random password is generated and printed once.
@@ -18,30 +21,49 @@ use App\Core\Env;
 
 Database::connect();
 $demo = in_array('--demo', $argv, true);
-if ($demo && Env::get('APP_ENV') === 'production') {
+$catalogue = $demo || in_array('--catalogue', $argv, true);
+if ($catalogue && Env::get('APP_ENV') === 'production') {
     fwrite(STDERR, "The demonstration data cannot be loaded in production.\n");
     exit(1);
 }
 
 $now = now();
 $roles = [
-    'super_admin' => ['Super administrateur', 'Accès complet, gestion des rôles et des permissions'],
+    'super_admin' => ['Super administrateur', 'Accès complet, gestion des rôles, des permissions et des données de démonstration'],
+    'director_general' => ['Directeur général', 'Supervision de l\'ensemble de l\'académie, validation des contenus'],
+    'academic_director' => ['Directeur académique', 'Formations, programmes, formateurs, validation des contenus et résultats'],
     'admin' => ['Administrateur', 'Administration générale de la plateforme'],
-    'director' => ['Directeur pédagogique', 'Admissions, programmes, formateurs et certifications'],
-    'trainer' => ['Formateur', 'Cours, évaluations et validation des parcours'],
-    'accountant' => ['Comptable', 'Abonnements, transactions, remboursements et rapports financiers'],
+    'director' => ['Administrateur pédagogique', 'Admissions, préparation des programmes, calendrier et certifications'],
+    'hr_manager' => ['Responsable des ressources humaines', 'Formateurs et personnel de l\'académie'],
+    'accountant' => ['Responsable financier', 'Abonnements, transactions, factures, remboursements et rapports financiers'],
+    'trainer' => ['Formateur', 'Ses cours, ses étudiants et la correction des évaluations qui lui sont attribuées'],
+    'secretary' => ['Secrétaire administratif', 'Admissions, dossiers des étudiants et planning des séances'],
     'student' => ['Étudiant', 'Participant inscrit à une formation'],
 ];
+$newRoles = [];
 foreach ($roles as $slug => [$name, $desc]) {
+    if (!Database::value('SELECT 1 FROM roles WHERE slug = ?', [$slug])) {
+        $newRoles[] = $slug;
+    }
     Database::query('INSERT INTO roles (slug, name, description) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description)', [$slug, $name, $desc]);
 }
 $permissions = [
     'applications.manage' => ['Examiner les candidatures', 'Admissions'],
     'students.view' => ['Consulter les étudiants', 'Étudiants'],
     'students.manage' => ['Suspendre ou réactiver un étudiant', 'Étudiants'],
-    'trainers.manage' => ['Gérer les formateurs', 'Pédagogie'],
-    'courses.manage' => ['Gérer formations, modules, cours et calendrier', 'Pédagogie'],
-    'assessments.manage' => ['Gérer les évaluations', 'Pédagogie'],
+    'trainers.manage' => ['Gérer les formateurs', 'Personnel'],
+    'staff.view' => ['Consulter les fiches du personnel', 'Personnel'],
+    'staff.manage' => ['Gérer les fiches du personnel', 'Personnel'],
+    'programmes.manage' => ['Gérer les formations, parcours et unités d\'enseignement', 'Pédagogie'],
+    'courses.manage' => ['Rédiger modules, chapitres, leçons et ressources', 'Pédagogie'],
+    'content.all' => ['Intervenir sur tous les contenus (sinon : uniquement ses modules)', 'Pédagogie'],
+    'sessions.manage' => ['Programmer, modifier, reporter et annuler les séances', 'Pédagogie'],
+    'content.review' => ['Examiner, valider ou refuser les contenus soumis', 'Validation'],
+    'content.publish' => ['Publier, dépublier et archiver les contenus', 'Validation'],
+    'assessments.manage' => ['Créer et modifier les évaluations', 'Évaluations'],
+    'grading.manage' => ['Corriger les évaluations', 'Évaluations'],
+    'results.view' => ['Consulter les résultats des étudiants', 'Évaluations'],
+    'academic.view' => ['Consulter le tableau de bord académique', 'Pilotage'],
     'certificates.view' => ['Consulter les certifications', 'Certification'],
     'certificates.issue' => ['Valider et délivrer un certificat', 'Certification'],
     'certificates.revoke' => ['Révoquer un certificat', 'Certification'],
@@ -54,20 +76,43 @@ $permissions = [
     'users.manage' => ['Gérer les comptes du personnel', 'Administration'],
     'roles.manage' => ['Gérer les rôles et permissions', 'Administration'],
     'audit.view' => ['Consulter le journal d\'audit', 'Administration'],
+    'demo.manage' => ['Gérer les données de démonstration', 'Administration'],
 ];
+$newPerms = [];
 foreach ($permissions as $slug => [$name, $grp]) {
+    if (!Database::value('SELECT 1 FROM permissions WHERE slug = ?', [$slug])) {
+        $newPerms[] = $slug;
+    }
     Database::query('INSERT INTO permissions (slug, name, grp) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), grp = VALUES(grp)', [$slug, $name, $grp]);
 }
+$academic = ['programmes.manage', 'courses.manage', 'content.all', 'sessions.manage', 'assessments.manage', 'grading.manage', 'results.view', 'academic.view'];
 $matrix = [
-    'admin' => array_diff(array_keys($permissions), ['roles.manage']),
-    'director' => ['applications.manage', 'students.view', 'trainers.manage', 'courses.manage', 'assessments.manage', 'certificates.view', 'certificates.issue', 'certificates.revoke', 'notifications.send', 'reports.view', 'exports.run'],
-    'trainer' => ['students.view', 'courses.manage', 'assessments.manage', 'certificates.view', 'certificates.issue'],
+    'admin' => array_values(array_diff(array_keys($permissions), ['roles.manage', 'demo.manage'])),
+    'director_general' => array_merge($academic, ['applications.manage', 'students.view', 'trainers.manage', 'staff.view', 'staff.manage', 'content.review', 'content.publish', 'certificates.view', 'billing.view', 'notifications.send', 'reports.view', 'exports.run', 'users.manage', 'audit.view']),
+    'academic_director' => array_merge($academic, ['applications.manage', 'students.view', 'trainers.manage', 'staff.view', 'content.review', 'content.publish', 'certificates.view', 'certificates.issue', 'certificates.revoke', 'notifications.send', 'reports.view', 'exports.run']),
+    'director' => array_merge($academic, ['applications.manage', 'students.view', 'trainers.manage', 'certificates.view', 'certificates.issue', 'certificates.revoke', 'notifications.send', 'reports.view', 'exports.run']),
+    'hr_manager' => ['trainers.manage', 'staff.view', 'staff.manage'],
+    'trainer' => ['students.view', 'courses.manage', 'assessments.manage', 'grading.manage', 'results.view', 'certificates.view', 'certificates.issue'],
     'accountant' => ['students.view', 'billing.view', 'billing.manage', 'billing.refund', 'reports.view', 'exports.run'],
+    'secretary' => ['applications.manage', 'students.view', 'sessions.manage', 'notifications.send', 'staff.view'],
 ];
+$grant = function (string $role, string $perm): void {
+    Database::query('INSERT IGNORE INTO role_permissions (role_id, permission_id) SELECT r.id, p.id FROM roles r, permissions p WHERE r.slug = ? AND p.slug = ?', [$role, $perm]);
+};
 if (!Database::value('SELECT COUNT(*) FROM role_permissions')) {
     foreach ($matrix as $role => $perms) {
         foreach ($perms as $p) {
-            Database::query('INSERT IGNORE INTO role_permissions (role_id, permission_id) SELECT r.id, p.id FROM roles r, permissions p WHERE r.slug = ? AND p.slug = ?', [$role, $p]);
+            $grant($role, $p);
+        }
+    }
+} else {
+    // Existing installation: the matrix already edited by the academy is kept. Only roles and
+    // permissions created by this version receive their default grants.
+    foreach ($matrix as $role => $perms) {
+        foreach ($perms as $p) {
+            if (in_array($role, $newRoles, true) || in_array($p, $newPerms, true)) {
+                $grant($role, $p);
+            }
         }
     }
 }
@@ -86,7 +131,15 @@ if (!Database::value('SELECT id FROM users WHERE email = ?', [$adminEmail])) {
     echo "Super administrator: $adminEmail" . ($generated ? "  password: $pwd  (change it after first login)" : '') . "\n";
 }
 
-// Catalogue
+if (!$catalogue) {
+    echo "Reference data ready. The academy's programme is entered from the administration.\n";
+    exit(0);
+}
+
+// Sample programme, flagged DEMO: it illustrates the platform and is never presented as the official programme.
+// Visible on the public site (always labelled) when first loaded; the super administrator can hide it later.
+$firstLoad = !Database::value('SELECT COUNT(*) FROM courses WHERE is_demo = 1');
+Database::query('INSERT INTO settings (`key`, `value`, updated_at) VALUES ("demo_public", "1", ?) ON DUPLICATE KEY UPDATE `value` = IF(?, "1", `value`)', [$now, $firstLoad ? 1 : 0]);
 $cat = require APP_ROOT . '/database/seeds/catalogue.php';
 $moduleIds = [];
 foreach ($cat['modules'] as $num => $m) {
@@ -97,12 +150,12 @@ foreach ($cat['modules'] as $num => $m) {
             'summary' => $m['summary'], 'objectives' => $m['objectives'], 'skills' => $m['skills'],
             'prerequisites' => $m['prerequisites'], 'materials' => $m['materials'], 'evaluation' => $m['evaluation'],
             'duration_hours' => $m['hours'], 'duration_weeks' => $m['weeks'], 'restricted_note' => $m['restricted'],
-            'status' => 'published', 'created_at' => $now,
+            'status' => 'published', 'is_demo' => 1, 'created_at' => $now,
         ]);
         foreach ($m['lessons'] as $pos => [$title, $type, $minutes, $restricted, $body]) {
-            Database::insert('lessons', ['module_id' => $id, 'title' => $title, 'type' => $type, 'body' => $body, 'duration_minutes' => $minutes, 'position' => $pos + 1, 'is_restricted' => $restricted ? 1 : 0, 'status' => 'published', 'created_at' => $now]);
+            Database::insert('lessons', ['module_id' => $id, 'title' => $title, 'type' => $type, 'body' => $body, 'duration_minutes' => $minutes, 'position' => $pos + 1, 'is_restricted' => $restricted ? 1 : 0, 'status' => 'published', 'is_demo' => 1, 'created_at' => $now]);
         }
-        $aid = Database::insert('assessments', ['module_id' => $id, 'title' => 'Évaluation du module ' . $num, 'instructions' => 'Questionnaire à choix multiples. Pour les questions à réponses multiples, toutes les bonnes réponses doivent être cochées. Seuil de réussite : 70 %.', 'pass_mark' => 70, 'duration_minutes' => 20, 'max_attempts' => 3, 'status' => 'published', 'created_at' => $now]);
+        $aid = Database::insert('assessments', ['module_id' => $id, 'title' => 'Évaluation du module ' . $num, 'instructions' => 'Questionnaire à choix multiples. Pour les questions à réponses multiples, toutes les bonnes réponses doivent être cochées. Seuil de réussite : 70 %.', 'pass_mark' => 70, 'duration_minutes' => 20, 'max_attempts' => 3, 'status' => 'published', 'is_demo' => 1, 'created_at' => $now]);
         foreach ($m['quiz'] as $qpos => $q) {
             $qid = Database::insert('questions', ['assessment_id' => $aid, 'body' => $q[0], 'type' => $q[2] ?? 'single', 'points' => 1, 'position' => $qpos + 1]);
             foreach ($q[1] as $apos => [$abody, $ok]) {
@@ -115,14 +168,14 @@ foreach ($cat['modules'] as $num => $m) {
 foreach ($cat['courses'] as $c) {
     $cid = Database::value('SELECT id FROM courses WHERE slug = ?', [$c['slug']]);
     if (!$cid) {
-        $cid = Database::insert('courses', ['slug' => $c['slug'], 'code' => $c['code'], 'title' => $c['title'], 'department' => $c['department'], 'summary' => $c['summary'], 'duration_months' => $c['duration_months'], 'price_per_quarter' => (int) Env::get('PRICE_PER_QUARTER', 360000), 'currency' => 'XOF', 'status' => 'published', 'position' => $c['position'], 'created_at' => $now]);
+        $cid = Database::insert('courses', ['slug' => $c['slug'], 'code' => $c['code'], 'title' => $c['title'], 'department' => $c['department'], 'summary' => $c['summary'], 'duration_months' => $c['duration_months'], 'price_per_quarter' => (int) Env::get('PRICE_PER_QUARTER', 360000), 'currency' => 'XOF', 'status' => 'published', 'position' => $c['position'], 'is_demo' => 1, 'created_at' => $now]);
         $pos = 1;
         foreach ($c['modules'] as $num => $mandatory) {
             Database::insert('course_modules', ['course_id' => $cid, 'module_id' => $moduleIds[$num], 'position' => $pos++, 'is_mandatory' => $mandatory]);
         }
     }
 }
-echo "Reference data and catalogue ready.\n";
+echo "Reference data and sample programme (DEMO) ready.\n";
 
 if (!$demo) {
     exit(0);
@@ -141,14 +194,28 @@ foreach ($staff as [$email, $role, $first, $last]) {
     if (Database::value('SELECT id FROM users WHERE email = ?', [$email])) {
         continue;
     }
-    $uid = Database::insert('users', ['role_id' => $roleId($role), 'email' => $email, 'password_hash' => Auth::hash($demoPwd), 'first_name' => $first, 'last_name' => $last, 'status' => 'active', 'created_at' => $now]);
+    $uid = Database::insert('users', ['role_id' => $roleId($role), 'email' => $email, 'password_hash' => Auth::hash($demoPwd), 'first_name' => $first, 'last_name' => $last, 'status' => 'active', 'is_demo' => 1, 'created_at' => $now]);
     if ($role === 'trainer' || $role === 'director') {
         $isProtocol = $email === 'protocole@demo.psda.local';
         Database::insert('trainers', [
             'user_id' => $uid, 'trainer_number' => 'FOR-' . strtoupper(substr(md5($email), 0, 6)),
             'title' => $role === 'director' ? 'Directrice des études' : ($isProtocol ? 'Formatrice en protocole' : 'Formateur en sécurité institutionnelle'),
             'specialty' => $isProtocol ? 'Protocole présidentiel et diplomatique' : ($role === 'director' ? 'Ingénierie pédagogique' : 'Protection des personnalités, gestion des risques'),
-            'bio' => 'Profil de démonstration.', 'can_certify' => 1, 'signature_name' => $first . ' ' . $last, 'status' => 'active', 'created_at' => $now,
+            'bio' => 'Profil de démonstration : ce formateur n\'existe pas.', 'can_certify' => 1, 'signature_name' => $first . ' ' . $last, 'status' => 'active', 'is_public' => 0, 'is_demo' => 1, 'created_at' => $now,
+        ]);
+    }
+}
+// Demonstration staff records: fictitious people, flagged DEMO, never shown publicly.
+if (!Database::value('SELECT COUNT(*) FROM staff_members WHERE is_demo = 1')) {
+    foreach ([
+        ['Fatou', 'NDIAYE', 'Responsable administrative', 'administration', 'admin@demo.psda.local'],
+        ['Claire', 'MENSAH', 'Directrice des études', 'pedagogical_direction', 'direction@demo.psda.local'],
+        ['Jean', 'TRAORÉ', 'Responsable financier', 'finance', 'comptable@demo.psda.local'],
+    ] as [$first, $last, $position, $dept, $email]) {
+        Database::insert('staff_members', [
+            'user_id' => Database::value('SELECT id FROM users WHERE email = ?', [$email]) ?: null,
+            'first_name' => $first, 'last_name' => $last, 'position' => $position, 'department' => $dept,
+            'responsibilities' => 'Fiche de démonstration : cette personne n\'existe pas.', 'status' => 'active', 'is_demo' => 1, 'created_at' => $now,
         ]);
     }
 }
@@ -161,10 +228,10 @@ Database::query('UPDATE modules SET trainer_id = ? WHERE department = "protocol"
 if (!Database::value('SELECT COUNT(*) FROM course_sessions')) {
     $courseId = (int) Database::value('SELECT id FROM courses WHERE slug = "cycle-integre"');
     $start = new DateTimeImmutable('next monday 09:00');
-    $plan = [[1, 'Séminaire d\'ouverture du cycle', 'ceremony'], [1, 'Fondamentaux de la protection', 'lecture'], [3, 'Atelier : conducteur de cérémonie', 'workshop'], [2, 'Gouvernance de la sécurité institutionnelle', 'lecture'], [5, 'Exercice de cellule de crise', 'exercise'], [4, 'Simulation de sommet international', 'workshop'], [6, 'Planification d\'un événement officiel', 'exercise'], [1, 'Évaluation intermédiaire', 'exam']];
+    $plan = [[1, 'Séminaire d\'ouverture du cycle', 'seminar'], [1, 'Fondamentaux de la protection', 'in_person'], [3, 'Atelier : conducteur de cérémonie', 'workshop'], [2, 'Gouvernance de la sécurité institutionnelle', 'in_person'], [5, 'Exercice de cellule de crise', 'practical'], [4, 'Simulation de sommet international', 'workshop'], [6, 'Planification d\'un événement officiel', 'practical'], [1, 'Évaluation intermédiaire', 'exam']];
     foreach ($plan as $i => [$num, $title, $kind]) {
         $s = $start->modify('+' . ($i * 3) . ' days');
-        Database::insert('course_sessions', ['course_id' => $courseId, 'module_id' => $moduleIds[$num], 'trainer_id' => in_array($num, [3, 4], true) ? $trainerPro : $trainerSec, 'title' => $title, 'kind' => $kind, 'starts_at' => $s->format('Y-m-d H:i:s'), 'ends_at' => $s->modify('+3 hours')->format('Y-m-d H:i:s'), 'location' => $i % 2 ? 'Salle de conférence A' : 'Amphithéâtre principal', 'created_at' => $now]);
+        Database::insert('course_sessions', ['course_id' => $courseId, 'module_id' => $moduleIds[$num], 'trainer_id' => in_array($num, [3, 4], true) ? $trainerPro : $trainerSec, 'title' => $title, 'kind' => $kind, 'starts_at' => $s->format('Y-m-d H:i:s'), 'ends_at' => $s->modify('+3 hours')->format('Y-m-d H:i:s'), 'location' => $i % 2 ? 'Salle de conférence A' : 'Amphithéâtre principal', 'is_demo' => 1, 'created_at' => $now]);
     }
 }
 

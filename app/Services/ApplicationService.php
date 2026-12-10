@@ -66,7 +66,7 @@ final class ApplicationService
         if (!isset($errors['email']) && Database::value('SELECT 1 FROM users WHERE email = ?', [$data['email']])) {
             $errors['email'] = 'Un compte existe déjà avec cette adresse. Connectez-vous pour suivre votre candidature.';
         }
-        $course = Database::one('SELECT * FROM courses WHERE id = ? AND status = "published"', [(int) ($data['course_id'] ?? 0)]);
+        $course = Database::one('SELECT * FROM courses WHERE id = ? AND status = "published"' . demo_filter('courses'), [(int) ($data['course_id'] ?? 0)]);
         if (!$course) {
             $errors['course_id'] = 'Veuillez choisir une formation.';
         }
@@ -110,6 +110,8 @@ final class ApplicationService
                 'last_name' => mb_strtoupper((string) $data['last_name']),
                 'phone' => $data['phone'],
                 'status' => 'active',
+                // An application to a demonstration programme creates a demonstration account.
+                'is_demo' => (int) $course['is_demo'],
                 'created_at' => now(),
             ]);
             Database::insert('student_profiles', [

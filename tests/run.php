@@ -21,7 +21,7 @@ foreach ($overrides as $k => $v) {
 }
 
 $root = dirname(__DIR__);
-foreach (['bin/migrate.php --fresh', 'bin/seed.php'] as $cmd) {
+foreach (['bin/migrate.php --fresh', 'bin/seed.php --catalogue'] as $cmd) {
     exec(escapeshellarg(PHP_BINARY) . ' ' . $root . '/' . $cmd . ' 2>&1', $out, $code);
     if ($code !== 0) {
         fwrite(STDERR, "Setup failed: $cmd\n" . implode("\n", $out) . "\n");

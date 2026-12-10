@@ -174,3 +174,87 @@ function provider_label(?string $provider): string
 {
     return ['cinetpay' => 'CinetPay', 'sandbox' => 'prestataire de test'][(string) $provider] ?? (string) $provider;
 }
+
+/* Academic management --------------------------------------------------------- */
+
+function setting(string $key, ?string $default = null): ?string
+{
+    static $cache = [];
+    if (!array_key_exists($key, $cache)) {
+        try {
+            $v = App\Core\Database::value('SELECT `value` FROM settings WHERE `key` = ?', [$key]);
+        } catch (\Throwable) {
+            $v = null;
+        }
+        $cache[$key] = $v === null || $v === false ? null : (string) $v;
+    }
+    return $cache[$key] ?? $default;
+}
+
+/** Whether demonstration content may be shown on the public site (always marked as such). */
+function demo_public(): bool
+{
+    return setting('demo_public', '0') === '1';
+}
+
+/** SQL fragment hiding demonstration rows from the public site when the academy has switched them off. */
+function demo_filter(string $alias): string
+{
+    return demo_public() ? '' : ' AND ' . $alias . '.is_demo = 0';
+}
+
+function demo_badge(mixed $flag): string
+{
+    return $flag ? '<span class="badge badge--demo" title="Donnée de démonstration : elle ne représente aucun contenu ni aucune personne réels">Démo</span>' : '';
+}
+
+const WORKFLOW = [
+    'draft' => 'Brouillon', 'preparing' => 'En préparation', 'pending' => 'En attente de validation',
+    'validated' => 'Validé', 'published' => 'Publié', 'archived' => 'Archivé',
+];
+
+function workflow_label(string $status): string
+{
+    return WORKFLOW[$status] ?? $status;
+}
+
+function workflow_badge(string $status): string
+{
+    $tone = match ($status) {
+        'published' => 'ok', 'validated' => 'info', 'pending' => 'wait', 'archived' => 'muted', default => 'draft',
+    };
+    return '<span class="badge badge--' . $tone . '">' . e(workflow_label($status)) . '</span>';
+}
+
+const SESSION_KINDS = [
+    'in_person' => 'Cours présentiel', 'online' => 'Cours en ligne', 'practical' => 'Travaux pratiques',
+    'workshop' => 'Atelier professionnel', 'conference' => 'Conférence', 'seminar' => 'Séminaire', 'exam' => 'Examen',
+];
+
+const ASSESSMENT_KINDS = [
+    'quiz' => 'QCM', 'open' => 'Questions ouvertes', 'case_study' => 'Étude de cas', 'practical' => 'Exercice pratique',
+    'midterm' => 'Évaluation intermédiaire', 'final' => 'Examen final',
+];
+
+const LESSON_KINDS = ['lesson' => 'Leçon', 'practical' => 'Travaux pratiques', 'case_study' => 'Étude de cas'];
+
+const PERSON_STATUSES = ['active' => 'Actif', 'pending' => 'En attente', 'suspended' => 'Suspendu', 'former' => 'Ancien collaborateur'];
+
+const STAFF_DEPARTMENTS = [
+    'general_direction' => 'Direction générale', 'academic_direction' => 'Direction académique',
+    'pedagogical_direction' => 'Direction pédagogique', 'administration' => 'Administration',
+    'finance' => 'Finances', 'admissions' => 'Admissions', 'human_resources' => 'Ressources humaines',
+    'it' => 'Informatique', 'general_secretariat' => 'Secrétariat général', 'communication' => 'Communication',
+];
+
+function person_badge(string $status): string
+{
+    $tone = ['active' => 'ok', 'pending' => 'wait', 'suspended' => 'alert', 'former' => 'muted'][$status] ?? 'muted';
+    return '<span class="badge badge--' . $tone . '">' . e(PERSON_STATUSES[$status] ?? $status) . '</span>';
+}
+
+/** Plain lines of a multi-line text field. */
+function lines(?string $text): array
+{
+    return array_values(array_filter(array_map('trim', explode("\n", str_replace("\r", '', (string) $text))), fn ($l) => $l !== ''));
+}
