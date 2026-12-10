@@ -175,7 +175,82 @@ foreach ($cat['courses'] as $c) {
         }
     }
 }
-echo "Reference data and sample programme (DEMO) ready.\n";
+// Enrichment of the sample programme. Idempotent, and it never overwrites the academy's work:
+// only empty programme fields are filled, only lessons never edited since seeding are enriched,
+// and chapters, units, lessons or assessments are added only when absent.
+$enr = require APP_ROOT . '/database/seeds/enrichment.php';
+$box = function (string $title, array $items, bool $ordered = false): string {
+    $tag = $ordered ? 'ol' : 'ul';
+    return '<aside><h4>' . $title . '</h4><' . $tag . '>' . implode('', array_map(fn ($i) => '<li>' . htmlspecialchars($i, ENT_QUOTES, 'UTF-8') . '</li>', $items)) . '</' . $tag . '></aside>';
+};
+$added = 0;
+foreach ($enr['courses'] as $slug => $data) {
+    $c = Database::one('SELECT * FROM courses WHERE slug = ? AND is_demo = 1', [$slug]);
+    if (!$c) {
+        continue;
+    }
+    $fill = [];
+    foreach ($data as $k => $v) {
+        if ($k !== 'tracks' && array_key_exists($k, $c) && ($c[$k] === null || trim((string) $c[$k]) === '' || (string) $c[$k] === '0')) {
+            $fill[$k] = $v;
+        }
+    }
+    if ($fill) {
+        Database::update('courses', $fill, 'id = :id', ['id' => $c['id']]);
+        $added += count($fill);
+    }
+    if (!Database::value('SELECT COUNT(*) FROM tracks WHERE course_id = ?', [$c['id']]) && !Database::value('SELECT COUNT(*) FROM teaching_units WHERE course_id = ?', [$c['id']])) {
+        $unitPos = 1;
+        foreach ($data['tracks'] as $tpos => [$title, $desc, $units]) {
+            $tid = Database::insert('tracks', ['course_id' => $c['id'], 'title' => $title, 'description' => $desc, 'position' => $tpos + 1, 'created_at' => $now]);
+            foreach ($units as [$code, $utitle, $hours, $udesc]) {
+                Database::insert('teaching_units', ['course_id' => $c['id'], 'track_id' => $tid, 'code' => $code, 'title' => $utitle, 'description' => $udesc, 'hours' => $hours, 'position' => $unitPos++, 'created_at' => $now]);
+                $added++;
+            }
+        }
+    }
+}
+foreach ($enr['modules'] as $slug => $data) {
+    $mid = (int) Database::value('SELECT id FROM modules WHERE slug = ? AND is_demo = 1', [$slug]);
+    if (!$mid) {
+        continue;
+    }
+    foreach ($data['new'] as [$title, $kind, $minutes, $restricted, $body]) {
+        if (!Database::value('SELECT id FROM lessons WHERE module_id = ? AND title = ?', [$mid, $title])) {
+            Database::insert('lessons', ['module_id' => $mid, 'title' => $title, 'kind' => $kind, 'type' => 'text', 'body' => $body, 'duration_minutes' => $minutes,
+                'position' => (int) Database::value('SELECT COALESCE(MAX(position), 0) + 1 FROM lessons WHERE module_id = ?', [$mid]),
+                'is_restricted' => $restricted ? 1 : 0, 'status' => 'published', 'is_demo' => 1, 'created_at' => $now]);
+            $added++;
+        }
+    }
+    foreach ($data['lessons'] as $title => $l) {
+        $row = Database::one('SELECT id, body FROM lessons WHERE module_id = ? AND title = ? AND is_demo = 1 AND updated_at IS NULL', [$mid, $title]);
+        if ($row && !str_contains((string) $row['body'], '<h4>Objectifs de la leçon</h4>')) {
+            $body = $box('Objectifs de la leçon', $l['goals']) . $row['body'] . $l['more'] . $box('À retenir', $l['keep']) . $box('Pour vérifier vos acquis', $l['check'], true);
+            Database::update('lessons', ['body' => $body], 'id = :id', ['id' => $row['id']]);
+            $added++;
+        }
+    }
+    if (!Database::value('SELECT COUNT(*) FROM chapters WHERE module_id = ?', [$mid])) {
+        foreach ($data['chapters'] as $cpos => [$title, $summary, $lessonTitles]) {
+            $chid = Database::insert('chapters', ['module_id' => $mid, 'title' => $title, 'summary' => $summary, 'position' => $cpos + 1, 'status' => 'published', 'is_demo' => 1, 'created_at' => $now]);
+            foreach ($lessonTitles as $lpos => $lt) {
+                Database::query('UPDATE lessons SET chapter_id = ?, position = ? WHERE module_id = ? AND title = ? AND chapter_id IS NULL', [$chid, $lpos + 1, $mid, $lt]);
+            }
+            $added++;
+        }
+    }
+    [$atitle, $akind, $instructions, $minutes, $questions] = $data['assessment'];
+    if (!Database::value('SELECT id FROM assessments WHERE module_id = ? AND title = ?', [$mid, $atitle])) {
+        $aid = Database::insert('assessments', ['module_id' => $mid, 'title' => $atitle, 'kind' => $akind, 'instructions' => $instructions, 'pass_mark' => 50, 'grading_scale' => 20,
+            'duration_minutes' => $minutes, 'max_attempts' => 1, 'status' => 'published', 'is_demo' => 1, 'created_at' => $now]);
+        foreach ($questions as $qpos => [$body, $type, $points, $guidance]) {
+            Database::insert('questions', ['assessment_id' => $aid, 'body' => $body, 'type' => $type, 'points' => $points, 'guidance' => $guidance, 'position' => $qpos + 1]);
+        }
+        $added++;
+    }
+}
+echo "Reference data and sample programme (DEMO) ready" . ($added ? ", $added enrichment(s) applied" : '') . ".\n";
 
 if (!$demo) {
     exit(0);
@@ -223,6 +298,8 @@ $trainerSec = (int) Database::value('SELECT t.id FROM trainers t JOIN users u ON
 $trainerPro = (int) Database::value('SELECT t.id FROM trainers t JOIN users u ON u.id = t.user_id WHERE u.email = "protocole@demo.psda.local"');
 Database::query('UPDATE modules SET trainer_id = ? WHERE department = "security" AND trainer_id IS NULL', [$trainerSec]);
 Database::query('UPDATE modules SET trainer_id = ? WHERE department = "protocol" AND trainer_id IS NULL', [$trainerPro]);
+// The demonstration director is shown as pedagogical lead of the sample programme (both are DEMO).
+Database::query('UPDATE courses SET lead_user_id = (SELECT id FROM users WHERE email = "direction@demo.psda.local") WHERE is_demo = 1 AND lead_user_id IS NULL');
 
 // Calendar for the coming weeks
 if (!Database::value('SELECT COUNT(*) FROM course_sessions')) {

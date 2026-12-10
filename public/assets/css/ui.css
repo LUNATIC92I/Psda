@@ -694,3 +694,16 @@ details.disclosure[open] > *:not(summary) { animation: rise .45s var(--ease-out)
   background-image: linear-gradient(45deg, transparent 50%, var(--bronze) 50%), linear-gradient(135deg, var(--bronze) 50%, transparent 50%); background-position: calc(100% - 12px) 55%, calc(100% - 7px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
 .inline-form select:focus { outline: none; border-bottom-color: var(--bronze); }
 .inline-form select option { color: #222; }
+
+/* Lesson callouts: objectives, key points, self-check (plain <aside> so they survive the sanitizer) */
+.lesson-body aside, .rte__area aside { margin: 22px 0; padding: 16px 20px; border-radius: var(--r-md, 12px); background: color-mix(in srgb, var(--bronze) 8%, var(--surface)); border: 1px solid color-mix(in srgb, var(--bronze) 30%, transparent); font-size: .96em; }
+.lesson-body aside h4, .rte__area aside h4 { margin: 0 0 8px; font-family: var(--sans, inherit); font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--bronze); }
+.lesson-body aside p:last-child, .lesson-body aside ul:last-child, .lesson-body aside ol:last-child { margin-bottom: 0; }
+.lesson-body aside ul, .lesson-body aside ol { padding-left: 1.2em; margin-top: 0; }
+.lesson-body > aside:first-child { margin-top: 0; }
+.lesson-body table { display: block; overflow-x: auto; }
+@media (min-width: 700px) { .lesson-body table { display: table; } }
+.question textarea { display: block; width: 100%; min-height: 160px; margin-top: 10px; padding: 14px 16px; font: inherit; font-size: 1rem; line-height: 1.6; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-md, 12px); resize: vertical; transition: border-color .3s var(--ease), box-shadow .3s var(--ease); }
+.question textarea:focus { outline: none; border-color: var(--bronze); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bronze) 18%, transparent); }
+.question textarea::placeholder { color: var(--muted); font-family: inherit; }
+.mod-assess { padding: 16px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); } .mod-assess:first-of-type { padding-top: 0; } .mod-assess:last-of-type { border-bottom: 0; padding-bottom: 0; } .mod-assess p { margin: 0 0 8px; }

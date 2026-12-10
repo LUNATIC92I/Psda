@@ -419,12 +419,17 @@ test('Certificat : conditions, formateur habilité, vérification publique, rév
         }
         foreach (Database::all('SELECT * FROM assessments WHERE module_id = ? AND status = "published"', [$m['id']]) as $a) {
             $resp = [];
-            foreach (Database::all('SELECT id FROM questions WHERE assessment_id = ?', [$a['id']]) as $q) {
-                $resp[$q['id']] = array_map('intval', array_column(Database::all('SELECT id FROM answers WHERE question_id = ? AND is_correct = 1', [$q['id']]), 'id'));
+            foreach (Database::all('SELECT id, type FROM questions WHERE assessment_id = ?', [$a['id']]) as $q) {
+                $resp[$q['id']] = in_array($q['type'], ['open', 'practical'], true) ? 'Réponse rédigée du participant.' : array_map('intval', array_column(Database::all('SELECT id FROM answers WHERE question_id = ? AND is_correct = 1', [$q['id']]), 'id'));
             }
             LearningService::submit($state['user'], $a, $resp, now());
         }
     }
+    // Written papers wait for the trainer: not eligible until they are graded.
+    $pending = (int) Database::value('SELECT COUNT(*) FROM results WHERE user_id = ? AND status = "pending_review"', [$state['user']]);
+    check($pending > 0, 'written papers should await correction');
+    check(!CertificateService::eligibility((int) $enr['id'])['eligible'], 'eligible before correction');
+    Database::query('UPDATE results SET status = "graded", percent = 75, passed = 1, graded_at = ? WHERE user_id = ? AND status = "pending_review"', [now(), $state['user']]);
     $e = CertificateService::eligibility((int) $enr['id']);
     check($e['eligible'], 'still not eligible: ' . implode(', ', $e['missing']));
     $mk = function (string $email, int $can) {
@@ -441,6 +446,34 @@ test('Certificat : conditions, formateur habilité, vérification publique, rév
     check(str_ends_with(CertificateService::verificationUrl($c), '/verification/' . $c['verification_code']), 'verification url');
     CertificateService::revoke($id, 'Erreur matérielle');
     same('revoked', Database::value('SELECT status FROM certificates WHERE id = ?', [$id]));
+});
+
+test('Programme de démonstration enrichi : chapitres, leçons, évaluations, unités', function () {
+    same(0, (int) Database::value('SELECT COUNT(*) FROM lessons WHERE is_demo = 1 AND chapter_id IS NULL'));
+    check((int) Database::value('SELECT COUNT(*) FROM chapters WHERE is_demo = 1') >= 12);
+    check((int) Database::value('SELECT COUNT(*) FROM lessons WHERE kind IN ("practical", "case_study")') >= 10);
+    same(6, (int) Database::value('SELECT COUNT(*) FROM assessments WHERE kind <> "quiz"'));
+    same(0, (int) Database::value('SELECT COUNT(*) FROM questions q JOIN assessments a ON a.id = q.assessment_id WHERE a.kind <> "quiz" AND (q.guidance IS NULL OR q.guidance = "")'));
+    same(0, (int) Database::value('SELECT COUNT(*) FROM courses WHERE is_demo = 1 AND (objectives IS NULL OR programme IS NULL OR total_hours = 0)'));
+    check((int) Database::value('SELECT COUNT(*) FROM teaching_units') >= 11);
+    // Enriched lessons keep the restricted flag and every body stays clean once sanitised.
+    same(3, (int) Database::value('SELECT COUNT(*) FROM lessons WHERE is_restricted = 1'));
+    foreach (Database::all('SELECT body FROM lessons WHERE is_demo = 1') as $l) {
+        check(substr_count(HtmlSanitizer::clean($l['body']), '<aside>') === substr_count($l['body'], '<aside>'));
+    }
+});
+
+test('Enrichissement idempotent et respectueux des modifications', function () use ($root) {
+    $edited = (int) Database::value('SELECT id FROM lessons WHERE is_demo = 1 ORDER BY id LIMIT 1');
+    Database::update('lessons', ['body' => '<p>Texte de l\'académie</p>', 'updated_at' => now()], 'id = :id', ['id' => $edited]);
+    Database::update('courses', ['objectives' => 'Objectifs de l\'académie'], 'slug = :s', ['s' => 'cycle-integre']);
+    $counts = fn () => Database::value('SELECT CONCAT((SELECT COUNT(*) FROM lessons), "/", (SELECT COUNT(*) FROM chapters), "/", (SELECT COUNT(*) FROM assessments), "/", (SELECT COUNT(*) FROM questions), "/", (SELECT COUNT(*) FROM teaching_units))');
+    $before = $counts();
+    exec(escapeshellarg(PHP_BINARY) . ' ' . $root . '/bin/seed.php --catalogue 2>&1', $out, $code);
+    same(0, $code);
+    same($before, $counts());
+    same('<p>Texte de l\'académie</p>', Database::value('SELECT body FROM lessons WHERE id = ?', [$edited]));
+    same('Objectifs de l\'académie', Database::value('SELECT objectives FROM courses WHERE slug = "cycle-integre"'));
 });
 
 echo "\n" . ($failed ? "\033[31m" . count($failed) . " échec(s)\033[0m, " : '') . "$passed réussi(s)\n";

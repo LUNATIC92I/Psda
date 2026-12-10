@@ -38,14 +38,14 @@ $n = 0;
       <div class="panel__head"><h2>Évaluations</h2></div>
       <?php if (!$assessments): ?><p class="small">Aucune évaluation publiée pour ce module.</p><?php endif; ?>
       <?php foreach ($assessments as $a): ?>
-        <p><strong><?= e($a['title']) ?></strong><br><span class="small"><?= e(ASSESSMENT_KINDS[$a['kind']] ?? '') ?></span></p>
+        <div class="mod-assess"><p><strong><?= e($a['title']) ?></strong><br><span class="small"><?= e(ASSESSMENT_KINDS[$a['kind']] ?? '') ?></span></p>
         <p class="small">Seuil <?= (int) $a['pass_mark'] ?> % · <?= (int) $a['duration_minutes'] ?> min · <?= (int) $a['used'] ?>/<?= (int) $a['max_attempts'] ?> tentative(s)<?= $a['closes_at'] ? ' · jusqu\'au ' . e(fr_date($a['closes_at'], true)) : '' ?></p>
         <?php if ($a['best'] && ($a['best']['status'] ?? 'graded') === 'pending_review'): ?><p><span class="badge badge--wait">Correction en cours</span></p>
         <?php elseif ($a['best'] && $a['best']['passed']): ?><p><?= badge('approved') ?> Meilleur score : <?= e(number_format((float) $a['best']['percent'], 0)) ?> %</p>
         <?php elseif ($a['opens_at'] && $a['opens_at'] > now()): ?><p class="small">Ouverture le <?= e(fr_date($a['opens_at'], true)) ?>.</p>
         <?php elseif ($a['closes_at'] && $a['closes_at'] < now()): ?><p class="small">Évaluation close.</p>
         <?php elseif ($a['used'] < $a['max_attempts']): ?><a class="btn btn--small" href="<?= e(url('/espace/evaluations/' . $a['id'])) ?>">Commencer l'évaluation</a>
-        <?php else: ?><p class="small">Tentatives épuisées : contactez votre formateur.</p><?php endif; ?>
+        <?php else: ?><p class="small">Tentatives épuisées : contactez votre formateur.</p><?php endif; ?></div>
       <?php endforeach; ?>
     </section>
     <section class="panel">
