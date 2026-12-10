@@ -232,10 +232,11 @@ body.is-locked { overflow: hidden; }
 .kpi__s { font-family: var(--ui-font); }
 
 /* Tables: comfortable rhythm, row highlight */
-.dash .table { font-size: .92rem; border-collapse: separate; border-spacing: 0; }
-.dash .table th { font-size: .64rem; letter-spacing: .13em; font-weight: 600; padding: 12px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line-strong); }
-.dash .table th:first-child { padding-left: 14px; }
-.dash .table td { padding: 14px; vertical-align: middle; transition: background-color .25s var(--ease); }
+.dash .table { font-size: .9rem; border-collapse: separate; border-spacing: 0; }
+.dash .table th { font-size: .63rem; letter-spacing: .1em; font-weight: 600; padding: 12px 10px; white-space: normal; line-height: 1.35; vertical-align: bottom; background: var(--surface-2); border-bottom: 1px solid var(--line-strong); }
+.dash .table th:first-child, .dash .table td:first-child { padding-left: 14px; }
+.dash .table th:last-child, .dash .table td:last-child { padding-right: 14px; }
+.dash .table td { padding: 13px 10px; vertical-align: middle; transition: background-color .25s var(--ease); }
 .dash .table td:first-child { position: relative; }
 .dash .table tbody tr:hover td { background: var(--hover); }
 .dash .table tbody tr td:first-child::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; background: var(--bronze); transform: scaleY(0); transition: transform .3s var(--ease-out); }
@@ -479,4 +480,29 @@ details.disclosure[open] > *:not(summary) { animation: rise .45s var(--ease-out)
 .faq__item:first-child { border-top: 0; }
 .cert-sheet, .cert__doc > * { border-radius: var(--r); }
 @media (max-width: 900px) { .side { border-radius: 0 var(--r-lg) var(--r-lg) 0; } }
-@media (prefers-reduced-motion: reduce) { .kpi:hover, .btn:hover, .radio-card:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .kpi:hover, .btn:hover, .radio-card:hover, .table--cards tbody tr:hover { transform: none; } }
+
+/* Pill buttons keep their label on one line; when space is truly short the shape softens instead of turning oval. */
+.btn { white-space: nowrap; flex-shrink: 0; max-width: 100%; }
+.notif .btn, .list li > .btn { align-self: center; }
+@media (max-width: 420px) { .btn { white-space: normal; text-align: center; justify-content: center; border-radius: var(--r); } }
+
+/* Tables too wide for tablets and small screens: rows become a grid of cards (class set by ui.js). */
+.table--cards, .table--cards tbody, .table--cards tfoot { display: block; width: 100%; }
+.table--cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.table--cards tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.table--cards tr { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; align-content: start; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); box-shadow: var(--elev-1); transition: box-shadow .3s var(--ease), transform .3s var(--ease-out); }
+.table--cards tbody tr:hover { box-shadow: var(--elev-2); transform: translateY(-2px); }
+.dash .table--cards td { display: block; padding: 0; border: 0; min-width: 0; overflow-wrap: anywhere; text-align: left !important; white-space: normal !important; background: none !important; border-radius: 0 !important; }
+.dash .table--cards td:first-child, .dash .table--cards td.is-wide { grid-column: 1 / -1; }
+.dash .table--cards tbody tr td:first-child::before { display: none; }
+.table--cards td[data-label]::before { content: attr(data-label); display: block; font-size: .6rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 3px; }
+.table--cards td.is-wide .row-actions { justify-content: flex-start; flex-wrap: wrap; }
+.table--cards tfoot tr { margin-top: 14px; }
+.table-wrap:has(.table--cards) { overflow: visible; }
+.dash .table--cards td:first-child, .dash .table--cards td:last-child { padding: 0; }
+.table--cards td:first-child { font-weight: 600; font-size: 1rem; padding-bottom: 12px !important; border-bottom: 1px solid var(--line) !important; }
+@media (max-width: 680px) {
+  .dash .table--stack td:first-child, .dash .table--stack td:last-child { padding: 0; }
+  .table--stack td:first-child { font-weight: 600; padding-bottom: 10px !important; border-bottom: 1px solid var(--line) !important; }
+}

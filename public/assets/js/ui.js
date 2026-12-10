@@ -208,4 +208,26 @@
     tabs.addEventListener('mouseleave', () => place(active, true));
     window.addEventListener('resize', () => place(active, false));
   });
+
+  /* 8. Wide tables: on tablets and small screens a table that no longer fits
+        its column becomes a grid of cards instead of scrolling sideways. --- */
+  const cardTables = $$('table.table--stack');
+  const fitTables = () => {
+    const w = window.innerWidth;
+    cardTables.forEach((t) => {
+      t.classList.toggle('table--cards', false);
+      if (w <= 680 || w > 1500) return;
+      const box = t.closest('.table-wrap') || t.parentElement;
+      if (!box) return;
+      const cs = getComputedStyle(box);
+      const room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      if (t.getBoundingClientRect().width > room + 2) t.classList.toggle('table--cards', true);
+    });
+  };
+  if (cardTables.length) {
+    fitTables();
+    let rt;
+    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(fitTables, 120); });
+    document.addEventListener('transitionend', (e) => { if (e.target.classList && e.target.classList.contains('dash__main')) fitTables(); });
+  }
 })();
