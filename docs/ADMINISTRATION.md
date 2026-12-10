@@ -64,6 +64,9 @@ Formations, modules, chapitres, leçons et évaluations suivent le même circuit
    compétences visées, programme détaillé, durée, volume horaire, responsable pédagogique, dates.
 2. Rattachez les modules et indiquez s'ils sont obligatoires ; l'ordre se règle avec les flèches.
 3. Créez au besoin des **parcours** et des **unités d'enseignement** (code, intitulé, volume horaire).
+   Dans la liste des modules de la formation, la colonne **UE** rattache chaque module à une unité de cette
+   formation. Un même module peut appartenir à des unités différentes selon la formation. Une unité sans module
+   apparaît comme enseignement transversal.
 4. Affectez les formateurs de la formation.
 
 La jauge de **complétude** indique ce qui reste à renseigner. Les dates de début et de fin ne doivent être

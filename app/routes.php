@@ -120,6 +120,7 @@ $router->post('/admin/formations/{id}/formateurs', [Admin\ProgrammeController::c
 $router->post('/admin/formations/{id}/modules', [Admin\ProgrammeController::class, 'attachModule'], ['staff', 'perm:programmes.manage']);
 $router->post('/admin/formations/{id}/modules/{module}/retirer', [Admin\ProgrammeController::class, 'detachModule'], ['staff', 'perm:programmes.manage']);
 $router->post('/admin/formations/{id}/modules/{module}/deplacer', [Admin\ProgrammeController::class, 'moveModule'], ['staff', 'perm:programmes.manage']);
+$router->post('/admin/formations/{id}/modules/{module}/unite', [Admin\ProgrammeController::class, 'setUnit'], ['staff', 'perm:programmes.manage']);
 $router->post('/admin/formations/{id}/modules/{module}/obligatoire', [Admin\ProgrammeController::class, 'toggleMandatory'], ['staff', 'perm:programmes.manage']);
 $router->post('/admin/formations/{id}/parcours', [Admin\ProgrammeController::class, 'storeTrack'], ['staff', 'perm:programmes.manage']);
 $router->post('/admin/parcours/{id}', [Admin\ProgrammeController::class, 'updateTrack'], ['staff', 'perm:programmes.manage']);

@@ -246,6 +246,22 @@ req('POST', "/admin/ressources/$resId/supprimer", ['_csrf' => $tok, 'back' => '/
 t('Document retiré', (int) $db('SELECT COUNT(*) FROM resources WHERE id = ?', [$resId]) === 0);
 @unlink($png);
 
+echo "\nUnités d'enseignement\n";
+$cidUnits = (int) $db('SELECT id FROM courses WHERE slug = "cycle-integre"');
+$modUnit = (int) $db('SELECT module_id FROM course_modules WHERE course_id = ? ORDER BY position LIMIT 1', [$cidUnits]);
+t('Modules placés dans les unités de chaque formation', (int) $db('SELECT COUNT(*) FROM course_modules WHERE unit_id IS NULL') === 0 && (int) $db('SELECT COUNT(*) FROM course_modules cm JOIN teaching_units u ON u.id = cm.unit_id WHERE u.course_id <> cm.course_id') === 0);
+$ownUnit = (int) $db('SELECT id FROM teaching_units WHERE course_id = ? AND code = "CI-UE1"', [$cidUnits]);
+$foreignUnit = (int) $db('SELECT id FROM teaching_units WHERE course_id <> ? LIMIT 1', [$cidUnits]);
+$before = (int) $db('SELECT unit_id FROM course_modules WHERE course_id = ? AND module_id = ?', [$cidUnits, $modUnit]);
+$tok = token(req('GET', "/admin/formations/$cidUnits", [], $aj)['body']);
+req('POST', "/admin/formations/$cidUnits/modules/$modUnit/unite", ['_csrf' => $tok, 'unit_id' => (string) $foreignUnit], $aj);
+t('Unité d\'une autre formation refusée', (int) $db('SELECT unit_id FROM course_modules WHERE course_id = ? AND module_id = ?', [$cidUnits, $modUnit]) === $before);
+req('POST', "/admin/formations/$cidUnits/modules/$modUnit/unite", ['_csrf' => $tok, 'unit_id' => (string) $ownUnit], $aj);
+$page = req('GET', "/admin/formations/$cidUnits", [], $aj);
+t('Unité choisie depuis la formation et historisée', (int) $db('SELECT unit_id FROM course_modules WHERE course_id = ? AND module_id = ?', [$cidUnits, $modUnit]) === $ownUnit
+    && (int) $db('SELECT COUNT(*) FROM content_history WHERE entity_type = "course" AND entity_id = ? AND action = "module.unit"', [$cidUnits]) === 1 && $page['status'] === 200 && clean($page['body']));
+req('POST', "/admin/formations/$cidUnits/modules/$modUnit/unite", ['_csrf' => $tok, 'unit_id' => (string) $before], $aj);
+
 echo "\nParamètres de mois\n";
 foreach (['/admin/calendrier?mois=2026-99' => $aj, '/admin?mois=0000-00' => $aj, '/espace/calendrier?mois=2026-13' => $sj, '/espace/calendrier?mois=abc' => $sj] as $p => $j) {
     t("Mois invalide toléré : $p", req('GET', $p, [], $j)['status'] === 200);

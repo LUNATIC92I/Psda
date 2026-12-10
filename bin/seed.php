@@ -263,6 +263,25 @@ foreach ($enr['modules'] as $slug => $data) {
         $added++;
     }
 }
+// Teaching units: each module of the programme is placed in the unit that covers it, per formation.
+// Only empty placements are filled; CI-UE1 is a cross-cutting unit taught across modules.
+$placements = [
+    'cycle-integre' => ['CI-UE2' => ['intelligence-analyse-menaces'], 'CI-UE3' => ['protection-rapprochee'], 'CI-UE4' => ['securite-presidentielle-institutionnelle', 'gestion-operations-securite'], 'CI-UE5' => ['protocole-presidentiel', 'protocole-diplomatique']],
+    'presidential-security' => ['PS-UE1' => ['protection-rapprochee'], 'PS-UE2' => ['securite-presidentielle-institutionnelle'], 'PS-UE3' => ['intelligence-analyse-menaces'], 'PS-UE4' => ['gestion-operations-securite']],
+    'diplomatic-protocol' => ['DP-UE1' => ['protocole-presidentiel'], 'DP-UE2' => ['protocole-diplomatique']],
+];
+if (Database::value('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = "course_modules" AND COLUMN_NAME = "unit_id"')) {
+    foreach ($placements as $courseSlug => $units) {
+        foreach ($units as $code => $moduleSlugs) {
+            foreach ($moduleSlugs as $moduleSlug) {
+                $added += Database::query('UPDATE course_modules cm JOIN courses c ON c.id = cm.course_id JOIN modules m ON m.id = cm.module_id
+                    JOIN teaching_units u ON u.course_id = c.id AND u.code = ?
+                    SET cm.unit_id = u.id WHERE c.slug = ? AND m.slug = ? AND cm.unit_id IS NULL', [$code, $courseSlug, $moduleSlug])->rowCount();
+            }
+        }
+    }
+}
+
 // In-depth content: an « Approfondissement » section for each course lesson and a complete brief for each exercise.
 // Applied by module slug, whether or not the programme has been adopted, but only to lessons never edited by the academy.
 $depth = array_merge_recursive(

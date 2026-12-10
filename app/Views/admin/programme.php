@@ -30,7 +30,7 @@ $hasErr = !empty($GLOBALS['_errors']);
           <tr>
             <td><?= $i + 1 ?></td>
             <td><a href="<?= e(url('/admin/modules/' . $m['id'])) ?>"><strong><?= e($m['title']) ?></strong></a> <?= demo_badge((int) $m['is_demo']) ?><br><span class="small muted"><?= $m['is_mandatory'] ? 'Obligatoire' : 'Optionnel' ?> · <?= (int) $m['duration_hours'] ?> h</span></td>
-            <td><?= e($m['unit_code'] ?? '') ?></td>
+            <td><?php if ($canEdit && $units): ?><form class="inline-form" method="post" action="<?= e(url('/admin/formations/' . $cid . '/modules/' . $m['id'] . '/unite')) ?>" ><?= csrf_field() ?><label class="sr-only" for="unit-<?= (int) $m['id'] ?>">Unité de <?= e($m['title']) ?></label><select id="unit-<?= (int) $m['id'] ?>" name="unit_id" data-autosubmit><option value="">Aucune</option><?php foreach ($units as $u): ?><option value="<?= (int) $u['id'] ?>"<?= (int) ($m['course_unit_id'] ?? 0) === (int) $u['id'] ? ' selected' : '' ?>><?= e($u['code'] ?: $u['title']) ?></option><?php endforeach; ?></select><button class="btn btn--small" type="submit">OK</button></form><?php else: ?><?= e($m['unit_code'] ?? '') ?><?php endif; ?></td>
             <td><?= e($m['trainer'] ?? 'Non attribué') ?></td>
             <td class="num"><?= (int) $m['lessons'] ?></td>
             <td><?= workflow_badge($m['status']) ?></td>
@@ -81,7 +81,7 @@ $hasErr = !empty($GLOBALS['_errors']);
           <h3 class="h4">Unités d'enseignement</h3>
           <ul class="list">
             <?php foreach ($units as $u): ?>
-              <li><span><strong><?= e($u['code']) ?></strong> · <?= e($u['title']) ?><br><span class="small muted"><?= $u['hours'] ? (int) $u['hours'] . ' h' : 'volume à préciser' ?><?= $u['track'] ? ' · ' . e($u['track']) : '' ?></span></span>
+              <li><span><strong><?= e($u['code']) ?></strong> · <?= e($u['title']) ?><br><span class="small muted"><?= $u['hours'] ? (int) $u['hours'] . ' h' : 'volume à préciser' ?><?= $u['track'] ? ' · ' . e($u['track']) : '' ?> · <?= $u['module_numbers'] ? 'module(s) ' . e($u['module_numbers']) . ((int) $u['hours'] && (int) $u['module_hours'] !== (int) $u['hours'] ? ' (' . (int) $u['module_hours'] . ' h)' : '') : 'enseignement transversal, aucun module' ?></span></span>
                 <?php if ($canEdit): ?><form class="inline-form" method="post" action="<?= e(url('/admin/ue/' . $u['id'] . '/supprimer')) ?>" data-confirm="Supprimer l'unité « <?= e($u['title']) ?> » ? Les modules rattachés sont conservés."><?= csrf_field() ?><button class="icon-btn" type="submit" aria-label="Supprimer <?= e($u['title']) ?>" title="Supprimer"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button></form><?php endif; ?></li>
             <?php endforeach; ?>
             <?php if (!$units): ?><li class="small muted">Aucune unité d'enseignement définie.</li><?php endif; ?>

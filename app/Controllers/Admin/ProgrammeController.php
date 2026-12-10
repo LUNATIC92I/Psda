@@ -71,10 +71,13 @@ final class ProgrammeController extends Controller
         }
         $cid = (int) $c['id'];
         $tracks = Database::all('SELECT * FROM tracks WHERE course_id = ? ORDER BY position, id', [$cid]);
-        $units = Database::all('SELECT u.*, t.title AS track FROM teaching_units u LEFT JOIN tracks t ON t.id = u.track_id WHERE u.course_id = ? ORDER BY u.position, u.id', [$cid]);
-        $modules = Database::all('SELECT m.*, cm.is_mandatory, cm.position AS course_position, tu.code AS unit_code, CONCAT(u.first_name, " ", u.last_name) AS trainer,
+        $units = Database::all('SELECT u.*, t.title AS track,
+                (SELECT GROUP_CONCAT(m.number ORDER BY m.number SEPARATOR ", ") FROM course_modules cm JOIN modules m ON m.id = cm.module_id WHERE cm.course_id = u.course_id AND cm.unit_id = u.id) AS module_numbers,
+                (SELECT COALESCE(SUM(m.duration_hours), 0) FROM course_modules cm JOIN modules m ON m.id = cm.module_id WHERE cm.course_id = u.course_id AND cm.unit_id = u.id) AS module_hours
+            FROM teaching_units u LEFT JOIN tracks t ON t.id = u.track_id WHERE u.course_id = ? ORDER BY u.position, u.id', [$cid]);
+        $modules = Database::all('SELECT m.*, cm.is_mandatory, cm.position AS course_position, cm.unit_id AS course_unit_id, tu.code AS unit_code, CONCAT(u.first_name, " ", u.last_name) AS trainer,
                 (SELECT COUNT(*) FROM lessons l WHERE l.module_id = m.id) AS lessons
-            FROM course_modules cm JOIN modules m ON m.id = cm.module_id LEFT JOIN teaching_units tu ON tu.id = m.unit_id
+            FROM course_modules cm JOIN modules m ON m.id = cm.module_id LEFT JOIN teaching_units tu ON tu.id = cm.unit_id AND tu.course_id = cm.course_id
             LEFT JOIN trainers t ON t.id = m.trainer_id LEFT JOIN users u ON u.id = t.user_id WHERE cm.course_id = ? ORDER BY cm.position', [$cid]);
         $available = Database::all('SELECT id, number, title, is_demo FROM modules WHERE status <> "archived" AND id NOT IN (SELECT module_id FROM course_modules WHERE course_id = ?) ORDER BY number', [$cid]);
         $assigned = array_map('intval', array_column(Database::all('SELECT trainer_id FROM course_trainers WHERE course_id = ?', [$cid]), 'trainer_id'));
@@ -138,6 +141,23 @@ final class ProgrammeController extends Controller
         Workflow::log('course', (int) $c['id'], 'module.detached', $c['status'], $c['status'], 'Module n° ' . $mid);
         Audit::log('course.module_detached', 'course', (int) $c['id'], ['module' => $mid]);
         $this->redirect('/admin/formations/' . $c['id'] . '#modules', 'Module retiré de la formation. Son contenu est conservé.');
+    }
+
+    /** Places a module of this formation in one of the formation's teaching units, or in none. */
+    public function setUnit(string $id, string $module): void
+    {
+        $c = $this->editable($id);
+        $mid = $this->int($module);
+        $this->notFoundUnless(Database::value('SELECT 1 FROM course_modules WHERE course_id = ? AND module_id = ?', [$c['id'], $mid]));
+        $uid = (int) input('unit_id', 0);
+        $unit = $uid ? Database::one('SELECT id, code, title FROM teaching_units WHERE id = ? AND course_id = ?', [$uid, $c['id']]) : null;
+        if ($uid && !$unit) {
+            $this->redirect('/admin/formations/' . $c['id'] . '#modules', 'Cette unité n\'appartient pas à la formation.', 'error');
+        }
+        Database::query('UPDATE course_modules SET unit_id = ? WHERE course_id = ? AND module_id = ?', [$unit['id'] ?? null, $c['id'], $mid]);
+        Workflow::log('course', (int) $c['id'], 'module.unit', $c['status'], $c['status'], 'Module n° ' . $mid . ' : ' . ($unit ? $unit['code'] . ' ' . $unit['title'] : 'aucune unité'));
+        Audit::log('course.module_unit', 'course', (int) $c['id'], ['module' => $mid, 'unit' => $unit['id'] ?? null]);
+        $this->redirect('/admin/formations/' . $c['id'] . '#modules', $unit ? 'Module rattaché à l\'unité ' . $unit['code'] . '.' : 'Module retiré de son unité.');
     }
 
     public function moveModule(string $id, string $module): void

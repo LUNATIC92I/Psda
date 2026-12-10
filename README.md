@@ -241,7 +241,8 @@ rendue dans son gabarit.
 ## 6. Base de données
 
 Le schéma se trouve dans [`database/migrations`](database/migrations) : `001_core_schema.sql`, puis
-`002_academic_management.sql` pour la gestion académique.
+`002_academic_management.sql` pour la gestion académique, puis `003_course_module_units.sql`
+(unité d'enseignement choisie pour chaque module dans chaque formation).
 Il est en InnoDB, en utf8mb4, avec des clés étrangères et des index.
 
 | Domaine | Tables |
@@ -285,7 +286,7 @@ Le détail figure dans [docs/SECURITE.md](docs/SECURITE.md). En résumé :
 
 ```bash
 php tests/run.php    # 34 tests d'intégration sur la base psda_test (reconstruite à chaque exécution)
-php tests/http.php   # 141 vérifications de bout en bout via le serveur PHP intégré
+php tests/http.php   # 144 vérifications de bout en bout via le serveur PHP intégré
 ```
 
 **`tests/run.php`** couvre :

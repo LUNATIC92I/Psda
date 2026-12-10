@@ -40,7 +40,9 @@ final class CourseController extends Controller
         }
         unset($ch);
         $courses = Database::all('SELECT c.id, c.title, c.code FROM course_modules cm JOIN courses c ON c.id = cm.course_id WHERE cm.module_id = ? ORDER BY c.position', [$mid]);
-        $units = $courses ? Database::all('SELECT u.id, u.code, u.title, c.code AS course FROM teaching_units u JOIN courses c ON c.id = u.course_id WHERE u.course_id IN (' . implode(',', array_map('intval', array_column($courses, 'id'))) . ') ORDER BY c.position, u.position') : [];
+        // The teaching unit is chosen per formation, from each formation's page.
+        $units = Database::all('SELECT c.id AS course_id, c.title AS course, u.code, u.title FROM course_modules cm JOIN courses c ON c.id = cm.course_id
+            LEFT JOIN teaching_units u ON u.id = cm.unit_id WHERE cm.module_id = ? ORDER BY c.position, c.id', [$mid]);
         $coTrainers = array_map('intval', array_column(Database::all('SELECT trainer_id FROM module_trainers WHERE module_id = ?', [$mid]), 'trainer_id'));
         $assessments = Database::all('SELECT a.*, (SELECT COUNT(*) FROM questions q WHERE q.assessment_id = a.id) AS questions FROM assessments a WHERE a.module_id = ? ORDER BY a.id', [$mid]);
         $this->view('admin/module', [
@@ -363,8 +365,6 @@ final class CourseController extends Controller
         $d['duration_hours'] = (int) $d['duration_hours'];
         $d['duration_weeks'] = (int) $d['duration_weeks'];
         $d['restricted_note'] = mb_substr(trim((string) input('restricted_note', '')), 0, 255) ?: null;
-        $unit = (int) input('unit_id', 0);
-        $d['unit_id'] = $unit && Database::value('SELECT 1 FROM teaching_units WHERE id = ?', [$unit]) ? $unit : null;
         if ($assign) {
             $t = (int) input('trainer_id', 0);
             $d['trainer_id'] = $t && Database::value('SELECT 1 FROM trainers WHERE id = ?', [$t]) ? $t : null;
