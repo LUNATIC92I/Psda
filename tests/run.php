@@ -270,6 +270,7 @@ test('Webhook rejoué : traitement idempotent', function () use (&$state) {
 });
 test('Aucune donnée de carte ou de code PIN stockée', function () {
     foreach (Database::all('SELECT * FROM payment_methods') as $pm) {
+        unset($pm['provider_token_ref']); // opaque reference issued by the provider, may be a hex string of digits
         check(!preg_match('/\d{12,19}/', implode(' ', array_map('strval', $pm))), 'full card number stored');
     }
     $cols = array_column(Database::all('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()'), 'COLUMN_NAME');

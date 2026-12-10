@@ -5,7 +5,12 @@
     <div class="doc-title"><h1><?= $inv['status'] === 'paid' ? 'Facture acquittée' : 'Facture' ?></h1><p>N° <?= e($inv['number']) ?><br>Émise le <?= e(fr_date($inv['issued_at'])) ?></p></div>
   </header>
   <div class="doc-parties">
-    <div><span class="k">Émetteur</span>Presidential Security &amp; Diplomatic Academy<br>Secrétariat académique et comptabilité<br><span style="color:#6d675e;font-size:12px">Identifiants légaux de l'établissement : à renseigner</span></div>
+    <div><span class="k">Émetteur</span><?= e(legal('legal_name')) ?><?= legal('legal_form') !== '' ? ', ' . e(legal('legal_form')) : '' ?><?= legal('legal_capital') !== '' ? ' au capital de ' . e(legal('legal_capital')) : '' ?><br>
+      <?php $seat = trim(implode(', ', array_filter([legal('legal_address'), legal('legal_city'), legal('legal_country')]))); ?><?= $seat !== '' ? e($seat) . '<br>' : '' ?>
+      <?php $ids = array_filter(['RCCM ' . legal('legal_rccm') => legal('legal_rccm'), 'NIF ' . legal('legal_nif') => legal('legal_nif')]); ?>
+      <?php if ($ids): ?><span style="font-size:12px"><?= e(implode(' · ', array_keys($ids))) ?></span><br><?php endif; ?>
+      <?= legal('legal_email') !== '' || legal('legal_phone') !== '' ? '<span style="font-size:12px">' . e(implode(' · ', array_filter([legal('legal_phone'), legal('legal_email')]))) . '</span><br>' : '' ?>
+      Secrétariat académique et comptabilité</div>
     <div><span class="k">Facturé à</span><?= e($inv['first_name'] . ' ' . $inv['last_name']) ?><br><?= $inv['student_number'] ? 'N° étudiant ' . e($inv['student_number']) . '<br>' : '' ?><?= e($inv['email']) ?><br><?= e(trim(($inv['address'] ?? '') . ' ' . ($inv['country_of_residence'] ?? ''))) ?></div>
   </div>
   <table class="doc-table">

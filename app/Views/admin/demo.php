@@ -58,6 +58,22 @@ $summary = fn (array $part, array $labels) => implode(', ', array_filter(array_m
     </section>
 
     <section class="panel">
+      <div class="panel__head"><h2>Adopter comme programme officiel</h2></div>
+      <?php if ($adoptable): ?>
+      <p class="small">Si la direction pédagogique a relu ce programme et décide d'en faire le programme de l'académie, l'indicateur DÉMO est retiré des formations, modules, chapitres, leçons, évaluations et documents :</p>
+      <ul class="list small"><?php foreach ($adoptable as $c): ?><li><?= e($c['title']) ?> <?= workflow_badge($c['status']) ?></li><?php endforeach; ?></ul>
+      <p class="field-hint">Les formateurs fictifs et la direction de démonstration sont détachés ; affectez ensuite vos formateurs réels. Les séances de démonstration et les comptes de test ne changent pas. Une sauvegarde est écrite au préalable.</p>
+      <form method="post" action="<?= e(url('/admin/demo/adopter')) ?>" data-confirm="Adopter ce programme comme programme officiel de l'académie ? Il sera présenté sans la mention « démonstration » sur le site public.">
+        <?= csrf_field() ?><input type="hidden" name="confirmed" value="1">
+        <div class="field"><label for="dm-aw">Saisissez <?= e($adoptWord) ?> pour confirmer</label><input id="dm-aw" name="confirm_word" required autocomplete="off" pattern="<?= e($adoptWord) ?>"></div>
+        <button class="btn btn--small btn--solid" type="submit">Adopter le programme</button>
+      </form>
+      <?php else: ?>
+      <p class="small muted">Aucune formation de démonstration à adopter.</p>
+      <?php endif; ?>
+    </section>
+
+    <section class="panel">
       <div class="panel__head"><h2>Archiver</h2></div>
       <p class="small">Passe toutes les formations, modules, chapitres, leçons et évaluations de démonstration au statut « Archivé ». Opération réversible élément par élément, historisée.</p>
       <form method="post" action="<?= e(url('/admin/demo/archiver')) ?>" data-confirm="Archiver tous les contenus pédagogiques de démonstration ? Les étudiants n'y auront plus accès.">

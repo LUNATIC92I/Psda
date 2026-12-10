@@ -283,3 +283,44 @@ function month_param(string $key = 'mois'): string
     }
     return gmdate('Y-m');
 }
+
+/* Legal identity of the institution -------------------------------------------- */
+
+/** Fields entered by the academy in « Identité de l'établissement ». Nothing is pre-filled except the name. */
+function legal_fields(): array
+{
+    return [
+        'legal_name' => ['Dénomination', 190, true],
+        'legal_form' => ['Forme juridique', 120, true],
+        'legal_capital' => ['Capital social', 60, false],
+        'legal_rccm' => ['Numéro RCCM (registre du commerce)', 80, true],
+        'legal_nif' => ['Numéro d\'identification fiscale', 80, true],
+        'legal_approval' => ['Agrément ou autorisation', 255, false],
+        'legal_address' => ['Siège social', 255, true],
+        'legal_city' => ['Ville', 120, false],
+        'legal_country' => ['Pays', 120, true],
+        'legal_phone' => ['Téléphone', 40, false],
+        'legal_email' => ['E-mail de contact', 190, false],
+        'legal_director' => ['Directeur de la publication', 160, true],
+        'legal_host_name' => ['Hébergeur du site', 160, true],
+        'legal_host_address' => ['Coordonnées de l\'hébergeur', 255, false],
+    ];
+}
+
+function legal(string $key): string
+{
+    $v = trim((string) setting($key, ''));
+    return $v === '' && $key === 'legal_name' ? 'Presidential Security & Diplomatic Academy' : $v;
+}
+
+/** Required fields still empty, by label. */
+function legal_missing(): array
+{
+    $out = [];
+    foreach (legal_fields() as $k => [$label, , $required]) {
+        if ($required && legal($k) === '') {
+            $out[] = $label;
+        }
+    }
+    return $out;
+}

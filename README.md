@@ -142,7 +142,8 @@ Les menus et les actions sont filtrés selon les permissions de chaque rôle. Le
 | Comptes et rôles | Comptes du personnel et matrice des permissions |
 | Abonnements, échéances, transactions, remboursements, webhooks | Suivi financier et vérification serveur |
 | Rapports, exports, notifications | Rapports imprimables, CSV et Excel, messages ciblés |
-| Données de démonstration | Inventaire, visibilité publique, archivage, désactivation, suppression avec sauvegarde |
+| Données de démonstration | Inventaire, visibilité publique, adoption comme programme officiel, archivage, désactivation, suppression avec sauvegarde |
+| Identité de l'établissement | Forme juridique, RCCM, NIF, siège, contacts, directeur de la publication, hébergeur |
 | Journal d'audit | Toutes les actions sensibles du personnel |
 
 Rôles fournis : Super administrateur, Directeur général, Directeur académique, Administrateur, Administrateur
@@ -284,7 +285,7 @@ Le détail figure dans [docs/SECURITE.md](docs/SECURITE.md). En résumé :
 
 ```bash
 php tests/run.php    # 32 tests d'intégration sur la base psda_test (reconstruite à chaque exécution)
-php tests/http.php   # 123 vérifications de bout en bout via le serveur PHP intégré
+php tests/http.php   # 138 vérifications de bout en bout via le serveur PHP intégré
 ```
 
 **`tests/run.php`** couvre :
@@ -347,11 +348,11 @@ et l'utilisateur MySQL doit y avoir tous les droits.
   ne s'active qu'avec un prestataire qui implémente `RecurringGateway`.
 - **Remboursements.** Ils s'exécutent dans l'espace marchand du prestataire. La plateforme enregistre la demande,
   la décision et la référence fournie.
-- **Mentions légales et fiscalité.** L'identité juridique, le numéro d'immatriculation, l'adresse et le régime de
-  TVA de l'établissement sont à compléter dans les pages légales et sur les factures. Les emplacements sont
-  signalés.
-- **Programme réel.** Le programme livré est un exemple marqué DÉMO. Le programme officiel, les fiches des
-  formateurs réels (avec leur accord pour un profil public) et les dates des sessions sont à saisir par
-  l'académie ; la démonstration se retire ensuite depuis **Données de démonstration**.
+- **Mentions légales et fiscalité.** L'identité juridique (forme, RCCM, NIF, siège, directeur de la
+  publication, hébergeur) se saisit dans **Administration › Identité de l'établissement** ; elle alimente les
+  mentions légales, le pied de page et les factures. Le régime de TVA reste à valider avec votre comptable.
+- **Programme réel.** Le programme livré est marqué DÉMO jusqu'à ce que la direction l'adopte depuis
+  **Données de démonstration › Adopter comme programme officiel**. Les fiches des formateurs réels (avec leur
+  accord pour un profil public) et les dates des séances restent à saisir par l'académie.
 - **PDF.** Les documents sont générés en HTML imprimable, et le PDF est produit par le navigateur. Aucune
   bibliothèque PDF côté serveur n'est nécessaire.

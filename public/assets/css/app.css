@@ -417,6 +417,13 @@ figcaption { font-size: .8rem; color: var(--muted); margin-top: 12px; font-style
 .footer__grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1.2fr; gap: 40px var(--gutter); padding-bottom: 60px; border-bottom: 1px solid rgba(244,240,231,.14); }
 .footer__brand svg { width: 108px; display:block; color: var(--bronze-soft); margin-bottom: 22px; }
 .footer__brand p { max-width: 24em; }
+.footer__contact { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; font-style: normal; font-size: .9rem; }
+.footer__contact i { width: 1.2em; color: var(--bronze-soft); }
+.legal-id { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); gap: 0 24px; margin: 0 0 24px; }
+.legal-id dt, .legal-id dd { padding: 10px 0; border-top: 1px solid var(--line); margin: 0; }
+.legal-id dt { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.legal-id dd { overflow-wrap: anywhere; }
+@media (max-width: 560px) { .legal-id { grid-template-columns: 1fr; } .legal-id dd { border-top: 0; padding-top: 0; } }
 .footer h4 { font-size: .72rem; letter-spacing: .2em; text-transform: uppercase; color: var(--bronze-soft); margin-bottom: 18px; font-weight: 700; }
 .footer ul { list-style: none; padding: 0; margin: 0; }
 .footer li { margin-bottom: 10px; }

@@ -247,6 +247,26 @@ foreach (['/admin/calendrier?mois=2026-99' => $aj, '/admin?mois=0000-00' => $aj,
     t("Mois invalide toléré : $p", req('GET', $p, [], $j)['status'] === 200);
 }
 
+echo "\nIdentité de l'établissement\n";
+t('Identité : réservée à la direction (comptable refusé)', req('GET', '/admin/etablissement', [], $cj)['status'] === 403);
+$ip = req('GET', '/admin/etablissement', [], $aj);
+t('Identité : formulaire et champs manquants signalés', $ip['status'] === 200 && clean($ip['body']) && str_contains($ip['body'], 'à compléter'), (string) $ip['status']);
+$legalForm = ['legal_name' => 'Presidential Security & Diplomatic Academy', 'legal_form' => 'SARL', 'legal_capital' => '1 000 000 FCFA', 'legal_rccm' => 'TEST-RCCM-0001', 'legal_nif' => 'TEST-NIF-0001', 'legal_approval' => '',
+    'legal_address' => '12 avenue de test', 'legal_city' => 'Ville test', 'legal_country' => 'Pays test', 'legal_phone' => '+000 00 00 00 00', 'legal_email' => 'pas-un-email',
+    'legal_director' => 'Direction test', 'legal_host_name' => 'Hébergeur test', 'legal_host_address' => ''];
+req('POST', '/admin/etablissement', ['_csrf' => token($ip['body'])] + $legalForm, $aj);
+t('Identité : adresse électronique invalide refusée', (string) $db('SELECT value FROM settings WHERE `key` = "legal_rccm"') === '');
+req('POST', '/admin/etablissement', ['_csrf' => token($ip['body']), 'legal_email' => 'contact@test.local'] + $legalForm, $aj);
+t('Identité : enregistrée et journalisée', $db('SELECT value FROM settings WHERE `key` = "legal_rccm"') === 'TEST-RCCM-0001' && (int) $db('SELECT COUNT(*) FROM audit_logs WHERE action = "institution.updated"') === 1);
+$ml = req('GET', '/informations/mentions-legales')['body'];
+t('Mentions légales publiques à jour', str_contains($ml, 'TEST-RCCM-0001') && str_contains($ml, 'TEST-NIF-0001') && str_contains($ml, 'Hébergeur test') && !str_contains($ml, 'en cours de publication'));
+t('Pied de page : siège et contact', str_contains(req('GET', '/')['body'], 'contact@test.local'));
+$invNo = (string) $db('SELECT i.number FROM invoices i JOIN users u ON u.id = i.user_id WHERE u.email = "etudiant@demo.psda.local" LIMIT 1');
+if ($invNo !== '') {
+    $inv = req('GET', '/espace/factures/' . $invNo, [], $sj);
+    t('Facture : identifiants légaux de l\'émetteur', $inv['status'] === 200 && str_contains($inv['body'], 'RCCM TEST-RCCM-0001') && str_contains($inv['body'], 'NIF TEST-NIF-0001'), (string) $inv['status']);
+}
+
 echo "\nDonnées de démonstration\n";
 $xj = tempnam(sys_get_temp_dir(), 'xj');
 $tok = token(req('GET', '/connexion', [], $xj)['body']);
@@ -281,6 +301,27 @@ $r = $login('etudiant@demo.psda.local', tempnam(sys_get_temp_dir(), 'ej'));
 t('Comptes de démonstration désactivés', !str_ends_with($r['headers']['location'] ?? '', '/espace') && $db('SELECT status FROM users WHERE email = "admin@psda.local"') === 'active');
 t('Opérations tracées dans le journal', (int) $db('SELECT COUNT(*) FROM audit_logs WHERE action LIKE "demo.%"') >= 4);
 array_map('unlink', $newBackups); // test backups only
+
+echo "\nAdoption du programme\n";
+$page = req('GET', '/admin/demo', [], $xj);
+$adoptIds = array_map('intval', array_column(App\Core\Database::all('SELECT id FROM courses WHERE is_demo = 1 AND status <> "archived"'), 'id'));
+t('Programme encore adoptable', $adoptIds !== [] && str_contains($page['body'], 'Adopter le programme'));
+req('POST', '/admin/demo/adopter', ['_csrf' => token($page['body']), 'confirmed' => '1', 'confirm_word' => 'oui'], $xj);
+t('Adoption refusée sans le mot de confirmation', (int) $db('SELECT COUNT(*) FROM courses WHERE is_demo = 1 AND status <> "archived"') === count($adoptIds));
+$sessions0 = (int) $db('SELECT COUNT(*) FROM course_sessions WHERE is_demo = 1');
+req('POST', '/admin/demo/adopter', ['_csrf' => token($page['body']), 'confirmed' => '1', 'confirm_word' => 'ADOPTER'], $xj);
+$in = implode(',', $adoptIds ?: [0]);
+t('Formations adoptées : indicateur DÉMO retiré', (int) $db('SELECT COUNT(*) FROM courses WHERE id IN (' . $in . ') AND is_demo = 0') === count($adoptIds));
+t('Modules, leçons et évaluations adoptés', (int) $db('SELECT COUNT(*) FROM modules m JOIN course_modules cm ON cm.module_id = m.id WHERE cm.course_id IN (' . $in . ') AND m.is_demo = 1 AND m.status <> "archived"') === 0
+    && (int) $db('SELECT COUNT(*) FROM lessons l JOIN course_modules cm ON cm.module_id = l.module_id WHERE cm.course_id IN (' . $in . ') AND l.is_demo = 1 AND l.status <> "archived"') === 0);
+t('Formateurs fictifs détachés, profils conservés en DÉMO', (int) $db('SELECT COUNT(*) FROM modules m JOIN trainers t ON t.id = m.trainer_id WHERE t.is_demo = 1 AND m.is_demo = 0') === 0
+    && (int) $db('SELECT COUNT(*) FROM courses c JOIN users u ON u.id = c.lead_user_id WHERE u.is_demo = 1 AND c.is_demo = 0') === 0 && (int) $db('SELECT COUNT(*) FROM trainers WHERE is_demo = 1') > 0);
+t('Séances de démonstration inchangées', (int) $db('SELECT COUNT(*) FROM course_sessions WHERE is_demo = 1') === $sessions0);
+t('Adoption historisée et sauvegardée', (int) $db('SELECT COUNT(*) FROM content_history WHERE action = "adopt"') >= count($adoptIds) && (int) $db('SELECT COUNT(*) FROM audit_logs WHERE action = "demo.adopted"') === 1 && glob($root . '/storage/backups/demo-adopt-*.json'));
+$adoptedTitle = (string) $db('SELECT title FROM courses WHERE id = ?', [$adoptIds[0] ?? 0]);
+$cat = req('GET', '/formations')['body'];
+t('Programme adopté publié sans mention de démonstration', str_contains($cat, e($adoptedTitle)) && !str_contains($cat, 'demo-public'));
+array_map('unlink', glob($root . '/storage/backups/demo-adopt-*.json') ?: []);
 
 echo "\n" . ($failed ? "\033[31m" . count($failed) . " échec(s)\033[0m, " : '') . "$passed réussi(s)\n";
 exit($failed ? 1 : 0);

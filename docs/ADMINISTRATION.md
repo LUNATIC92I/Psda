@@ -147,6 +147,11 @@ administrateur, ou directeur général si le droit lui est accordé) permet :
 
 - de **masquer** ou d'**afficher** le programme de démonstration sur le site public et dans le formulaire de
   candidature ; affiché, il porte toujours la mention « Programme de démonstration » ;
+- d'**adopter** le programme comme programme officiel, après relecture par la direction pédagogique et saisie
+  du mot ADOPTER : l'indicateur DÉMO est retiré des formations, modules, chapitres, leçons, évaluations et
+  documents. Les formateurs fictifs et la direction de démonstration sont détachés (affectez ensuite vos
+  formateurs réels), les séances et les comptes de démonstration restent marqués DÉMO. Une sauvegarde est
+  écrite auparavant et l'opération est inscrite à l'historique de chaque formation et module ;
 - d'**archiver** tous les contenus de démonstration, de façon réversible ;
 - de **désactiver** les comptes de démonstration, sans rien effacer ;
 - de **supprimer définitivement** une catégorie, après saisie du mot SUPPRIMER. Une sauvegarde complète est
@@ -156,8 +161,17 @@ Tout élément lié à un participant réel, à une candidature, à un paiement 
 peut qu'être archivé. Les utilisateurs, inscriptions, paiements, factures et historiques ne sont jamais
 supprimés.
 
-Ordre conseillé lors du passage au programme réel : saisir les vrais formateurs et contenus, masquer la
-démonstration, désactiver les comptes de démonstration, puis archiver ou supprimer.
+Ordre conseillé lors du passage au programme réel : relire puis adopter le programme (ou saisir le vôtre),
+affecter les vrais formateurs, programmer les vraies séances, désactiver les comptes de démonstration, puis
+supprimer les séances et profils de démonstration restants.
+
+### Identité de l'établissement
+
+La rubrique **Identité de l'établissement** (droit « Modifier l'identité légale de l'établissement », accordé
+par défaut à l'administrateur et au directeur général) recueille la dénomination, la forme juridique, le
+capital, les numéros RCCM et NIF, l'agrément, le siège, les contacts, le directeur de la publication et
+l'hébergeur. Ces informations alimentent les mentions légales, le pied de page et l'en-tête des factures.
+Les champs vides ne sont jamais affichés au public ; la page signale ceux qui restent obligatoires.
 
 ## 11. Notifications automatiques
 

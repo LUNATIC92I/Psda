@@ -77,6 +77,7 @@ $permissions = [
     'roles.manage' => ['Gérer les rôles et permissions', 'Administration'],
     'audit.view' => ['Consulter le journal d\'audit', 'Administration'],
     'demo.manage' => ['Gérer les données de démonstration', 'Administration'],
+    'institution.manage' => ['Modifier l\'identité légale de l\'établissement', 'Administration'],
 ];
 $newPerms = [];
 foreach ($permissions as $slug => [$name, $grp]) {
@@ -88,7 +89,7 @@ foreach ($permissions as $slug => [$name, $grp]) {
 $academic = ['programmes.manage', 'courses.manage', 'content.all', 'sessions.manage', 'assessments.manage', 'grading.manage', 'results.view', 'academic.view'];
 $matrix = [
     'admin' => array_values(array_diff(array_keys($permissions), ['roles.manage', 'demo.manage'])),
-    'director_general' => array_merge($academic, ['applications.manage', 'students.view', 'trainers.manage', 'staff.view', 'staff.manage', 'content.review', 'content.publish', 'certificates.view', 'billing.view', 'notifications.send', 'reports.view', 'exports.run', 'users.manage', 'audit.view', 'demo.manage']),
+    'director_general' => array_merge($academic, ['applications.manage', 'students.view', 'trainers.manage', 'staff.view', 'staff.manage', 'content.review', 'content.publish', 'certificates.view', 'billing.view', 'notifications.send', 'reports.view', 'exports.run', 'users.manage', 'audit.view', 'demo.manage', 'institution.manage']),
     'academic_director' => array_merge($academic, ['applications.manage', 'students.view', 'trainers.manage', 'staff.view', 'content.review', 'content.publish', 'certificates.view', 'certificates.issue', 'certificates.revoke', 'notifications.send', 'reports.view', 'exports.run']),
     'director' => array_merge($academic, ['applications.manage', 'students.view', 'trainers.manage', 'certificates.view', 'certificates.issue', 'certificates.revoke', 'notifications.send', 'reports.view', 'exports.run']),
     'hr_manager' => ['trainers.manage', 'staff.view', 'staff.manage'],
@@ -302,8 +303,8 @@ if (!Database::value('SELECT COUNT(*) FROM staff_members WHERE is_demo = 1')) {
 }
 $trainerSec = (int) Database::value('SELECT t.id FROM trainers t JOIN users u ON u.id = t.user_id WHERE u.email = "formateur@demo.psda.local"');
 $trainerPro = (int) Database::value('SELECT t.id FROM trainers t JOIN users u ON u.id = t.user_id WHERE u.email = "protocole@demo.psda.local"');
-Database::query('UPDATE modules SET trainer_id = ? WHERE department = "security" AND trainer_id IS NULL', [$trainerSec]);
-Database::query('UPDATE modules SET trainer_id = ? WHERE department = "protocol" AND trainer_id IS NULL', [$trainerPro]);
+Database::query('UPDATE modules SET trainer_id = ? WHERE department = "security" AND trainer_id IS NULL AND is_demo = 1', [$trainerSec]);
+Database::query('UPDATE modules SET trainer_id = ? WHERE department = "protocol" AND trainer_id IS NULL AND is_demo = 1', [$trainerPro]);
 // The demonstration director is shown as pedagogical lead of the sample programme (both are DEMO).
 Database::query('UPDATE courses SET lead_user_id = (SELECT id FROM users WHERE email = "direction@demo.psda.local") WHERE is_demo = 1 AND lead_user_id IS NULL');
 

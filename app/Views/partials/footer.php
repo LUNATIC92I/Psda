@@ -4,6 +4,14 @@
       <div class="footer__brand">
         <?= svg_inline('emblem', 'footer__seal', 'Emblème PSDA') ?>
         <p>Presidential Security &amp; Diplomatic Academy. Établissement privé de formation professionnelle continue des cadres de la sécurité institutionnelle et du protocole.</p>
+        <?php $seat = trim(implode(', ', array_filter([legal('legal_address'), legal('legal_city'), legal('legal_country')]))); ?>
+        <?php if ($seat !== '' || legal('legal_phone') !== '' || legal('legal_email') !== ''): ?>
+        <address class="footer__contact">
+          <?php if ($seat !== ''): ?><span><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <?= e($seat) ?></span><?php endif; ?>
+          <?php if (legal('legal_phone') !== ''): ?><a href="tel:<?= e(preg_replace('/[^0-9+]/', '', legal('legal_phone'))) ?>"><i class="fa-solid fa-phone" aria-hidden="true"></i> <?= e(legal('legal_phone')) ?></a><?php endif; ?>
+          <?php if (legal('legal_email') !== ''): ?><a href="mailto:<?= e(legal('legal_email')) ?>"><i class="fa-regular fa-envelope" aria-hidden="true"></i> <?= e(legal('legal_email')) ?></a><?php endif; ?>
+        </address>
+        <?php endif; ?>
       </div>
       <div>
         <h4>Formations</h4>
