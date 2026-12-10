@@ -5,7 +5,7 @@ $v = fn (string $k) => e((string) ($o[$k] ?? ($m[$k] ?? '')));
 $canAssign = $canAssign ?? true;
 $units = $units ?? [];
 $coTrainers = $coTrainers ?? [];
-$deps = ['security' => 'Sécurité présidentielle', 'protocol' => 'Protocole diplomatique', 'joint' => 'Commun aux deux départements', 'general' => 'Transversal'];
+$deps = ['security' => 'Sécurité présidentielle', 'protocol' => 'Protocole diplomatique', 'general' => 'Tronc commun des deux départements'];
 ?>
 <fieldset class="fset"<?= !empty($disabled) ? ' disabled' : '' ?>>
 <div class="form-grid">

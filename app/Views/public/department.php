@@ -1,5 +1,4 @@
 <?php
-$romans = ['I','II','III','IV','V','VI','VII','VIII'];
 $isSec = $dept === 'security';
 ?>
 <header class="page-head <?= $isSec ? 'page-head--ink' : 'page-head--green' ?>" style="padding-bottom:0;overflow:hidden">
@@ -27,7 +26,7 @@ $isSec = $dept === 'security';
     <div class="index">
       <?php foreach ($modules as $m): ?>
       <a class="index__row" href="<?= e(url('/formations/' . $m['slug'])) ?>" data-aos="fade-up">
-        <span class="index__num"><?= e($romans[$m['number'] - 1]) ?></span>
+        <span class="index__num"><?= e(roman((int) $m['number'])) ?></span>
         <span class="index__title"><?= e($m['title']) ?></span>
         <span class="index__desc"><?= e($m['summary']) ?></span>
         <span class="index__meta"><?= (int) $m['duration_hours'] ?> heures</span>

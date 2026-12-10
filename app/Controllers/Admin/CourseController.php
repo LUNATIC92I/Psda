@@ -20,7 +20,7 @@ use App\Support\HtmlSanitizer;
  */
 final class CourseController extends Controller
 {
-    private const DEPARTMENTS = 'security,protocol,joint,general';
+    private const DEPARTMENTS = 'security,protocol,general';
 
     public function module(string $id): void
     {

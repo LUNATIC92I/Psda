@@ -1,6 +1,5 @@
 <?php
-$romans = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
-$deptLabel = ['security' => 'Presidential Security', 'protocol' => 'Diplomatic Protocol'];
+$deptLabel = ['security' => 'Presidential Security', 'protocol' => 'Diplomatic Protocol', 'general' => 'Tronc commun'];
 ?>
 <!-- I. Hero ----------------------------------------------------------- -->
 <section class="hero" aria-labelledby="hero-title">
@@ -65,7 +64,7 @@ $deptLabel = ['security' => 'Presidential Security', 'protocol' => 'Diplomatic P
     <p class="lede" style="color:#C2C9D2">Protection des hautes personnalités, sécurité des institutions, analyse des menaces et conduite des opérations.</p>
     <ul class="dept__list">
       <?php foreach ($modules as $m): if ($m['department'] !== 'security') continue; ?>
-        <li><span><?= e($romans[$m['number'] - 1]) ?>.</span><a href="<?= e(url('/formations/' . $m['slug'])) ?>" style="text-decoration:none"><?= e($m['title']) ?></a></li>
+        <li><span><?= e(roman((int) $m['number'])) ?>.</span><a href="<?= e(url('/formations/' . $m['slug'])) ?>" style="text-decoration:none"><?= e($m['title']) ?></a></li>
       <?php endforeach; ?>
     </ul>
     <a class="btn" href="<?= e(url('/departements/presidential-security')) ?>">Le département <span class="arrow"></span></a>
@@ -77,7 +76,7 @@ $deptLabel = ['security' => 'Presidential Security', 'protocol' => 'Diplomatic P
     <p class="lede" style="color:#C7D1CB">Cérémonial présidentiel, préséance, visites d'État, relations diplomatiques et organisation des sommets.</p>
     <ul class="dept__list">
       <?php foreach ($modules as $m): if ($m['department'] !== 'protocol') continue; ?>
-        <li><span><?= e($romans[$m['number'] - 1]) ?>.</span><a href="<?= e(url('/formations/' . $m['slug'])) ?>" style="text-decoration:none"><?= e($m['title']) ?></a></li>
+        <li><span><?= e(roman((int) $m['number'])) ?>.</span><a href="<?= e(url('/formations/' . $m['slug'])) ?>" style="text-decoration:none"><?= e($m['title']) ?></a></li>
       <?php endforeach; ?>
     </ul>
     <a class="btn" href="<?= e(url('/departements/diplomatic-protocol')) ?>">Le département <span class="arrow"></span></a>
@@ -96,7 +95,7 @@ $deptLabel = ['security' => 'Presidential Security', 'protocol' => 'Diplomatic P
     <div class="index">
       <?php foreach ($modules as $m): ?>
       <a class="index__row" href="<?= e(url('/formations/' . $m['slug'])) ?>" data-aos="fade-up">
-        <span class="index__num"><?= e($romans[$m['number'] - 1]) ?></span>
+        <span class="index__num"><?= e(roman((int) $m['number'])) ?></span>
         <span>
           <span class="index__title"><?= e($m['title']) ?></span><br>
           <span class="dept-tag dept-tag--<?= e($m['department']) ?>"><?= e($deptLabel[$m['department']]) ?></span>

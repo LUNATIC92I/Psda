@@ -1,4 +1,4 @@
-<?php $deps = ['security' => 'Sécurité', 'protocol' => 'Protocole', 'joint' => 'Commun']; ?>
+<?php $deps = ['security' => 'Sécurité', 'protocol' => 'Protocole', 'joint' => 'Commun', 'general' => 'Tronc commun']; ?>
 <div class="dhead">
   <div><span class="label">Programme</span><h1>Formations et modules</h1><p>Le contenu publié est visible des participants inscrits et à jour de leurs échéances.</p></div>
   <div class="dhead__actions"><button class="btn btn--small btn--solid" type="button" data-modal-open="new-module">Nouveau module</button></div>

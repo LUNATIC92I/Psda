@@ -246,6 +246,12 @@ req('POST', "/admin/ressources/$resId/supprimer", ['_csrf' => $tok, 'back' => '/
 t('Document retiré', (int) $db('SELECT COUNT(*) FROM resources WHERE id = ?', [$resId]) === 0);
 @unlink($png);
 
+echo "\nTronc commun\n";
+$r = req('GET', '/formations/cadre-juridique-deontologie-communication');
+t('Module VII public, présenté comme tronc commun', $r['status'] === 200 && clean($r['body']) && str_contains($r['body'], 'Module VII') && str_contains($r['body'], 'Tronc commun des deux départements'));
+$r = req('GET', '/formations');
+t('Catalogue : module VII étiqueté tronc commun', $r['status'] === 200 && clean($r['body']) && str_contains($r['body'], 'dept-tag--general'));
+
 echo "\nMise en service\n";
 $r = req('GET', '/admin/mise-en-service', [], $aj);
 t('Liste de mise en service établie à partir des données réelles', $r['status'] === 200 && clean($r['body'])

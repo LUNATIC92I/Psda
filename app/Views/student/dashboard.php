@@ -1,4 +1,3 @@
-<?php $romans = ['I','II','III','IV','V','VI']; ?>
 <div class="dhead">
   <div><span class="label">Espace participant</span><h1>Bonjour, <?= e($u['first_name']) ?>.</h1><p>N° étudiant <?= e($profile['student_number'] ?? '') ?></p></div>
   <div class="dhead__actions"><a class="btn btn--small" href="<?= e(url('/espace/carte')) ?>" data-no-transition>Carte d'étudiant</a><a class="btn btn--small btn--solid" href="<?= e(url('/espace/formations')) ?>">Reprendre les cours</a></div>

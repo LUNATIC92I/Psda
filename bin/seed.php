@@ -182,6 +182,35 @@ foreach ($cat['courses'] as $c) {
         }
     }
 }
+// Module 7 (common core, unit CI-UE1) was added after the first release: on an installation where the integrated
+// cycle already exists it is linked at the head of the cycle, as long as the cycle is still the sample programme.
+$common = require APP_ROOT . '/database/seeds/module-common.php';
+$ci = Database::one('SELECT id, is_demo FROM courses WHERE slug = "cycle-integre"');
+if ($ci && isset($moduleIds[7]) && !Database::value('SELECT COUNT(*) FROM course_modules WHERE course_id = ? AND module_id = ?', [$ci['id'], $moduleIds[7]])) {
+    if ((int) $ci['is_demo'] === 1) {
+        Database::transaction(function () use ($ci, $moduleIds): void {
+            Database::query('UPDATE course_modules SET position = position + 1 WHERE course_id = ?', [$ci['id']]);
+            Database::insert('course_modules', ['course_id' => $ci['id'], 'module_id' => $moduleIds[7], 'position' => 1, 'is_mandatory' => 1]);
+        });
+    } else {
+        echo "Module 7 created as DEMO; the integrated cycle has been adopted, so link it from the administration after review.\n";
+    }
+}
+// Seeded values corrected in later releases. Each is replaced only while it still holds the original value,
+// so a value the academy has changed is never overwritten.
+$corrections = [
+    ['courses', 'slug = "cycle-integre"', 'total_hours', '368', '408'],
+    ['courses', 'slug = "cycle-integre"', 'summary', 'Le parcours complet de l\'académie : les six modules des deux départements, de la protection rapprochée au protocole diplomatique, sur quatre trimestres.', $cat['courses'][0]['summary']],
+    ['courses', 'slug = "cycle-integre"', 'programme', '<h3>Trimestre 1</h3><p>Module 1 : Protection rapprochée des hautes personnalités. Module 3 : Protocole présidentiel.</p><h3>Trimestre 2</h3><p>Module 2 : Sécurité présidentielle et institutionnelle. Module 4 : Protocole diplomatique.</p><h3>Trimestre 3</h3><p>Module 5 : Intelligence et analyse des menaces.</p><h3>Trimestre 4</h3><p>Module 6 : Gestion des opérations de sécurité, puis projet de synthèse et soutenance.</p>', null],
+    ['teaching_units', 'code = "CI-UE2"', 'hours', '48', '60'],
+    ['teaching_units', 'code = "CI-UE1"', 'description', 'Droit applicable, éthique professionnelle et communication institutionnelle.', 'Module 7 : droit applicable, éthique professionnelle et communication institutionnelle.'],
+];
+$enrCourses = (require APP_ROOT . '/database/seeds/enrichment.php')['courses'];
+$corrections[2][4] = $enrCourses['cycle-integre']['programme'];
+foreach ($corrections as [$table, $where, $column, $old, $new]) {
+    Database::query("UPDATE $table SET $column = ? WHERE $where AND $column = ?", [$new, $old]);
+}
+
 // Enrichment of the sample programme. Idempotent, and it never overwrites the academy's work:
 // only empty programme fields are filled, only lessons never edited since seeding are enriched,
 // and chapters, units, lessons or assessments are added only when absent.
@@ -264,9 +293,9 @@ foreach ($enr['modules'] as $slug => $data) {
     }
 }
 // Teaching units: each module of the programme is placed in the unit that covers it, per formation.
-// Only empty placements are filled; CI-UE1 is a cross-cutting unit taught across modules.
+// Only empty placements are filled.
 $placements = [
-    'cycle-integre' => ['CI-UE2' => ['intelligence-analyse-menaces'], 'CI-UE3' => ['protection-rapprochee'], 'CI-UE4' => ['securite-presidentielle-institutionnelle', 'gestion-operations-securite'], 'CI-UE5' => ['protocole-presidentiel', 'protocole-diplomatique']],
+    'cycle-integre' => ['CI-UE1' => [$common['slug']], 'CI-UE2' => ['intelligence-analyse-menaces'], 'CI-UE3' => ['protection-rapprochee'], 'CI-UE4' => ['securite-presidentielle-institutionnelle', 'gestion-operations-securite'], 'CI-UE5' => ['protocole-presidentiel', 'protocole-diplomatique']],
     'presidential-security' => ['PS-UE1' => ['protection-rapprochee'], 'PS-UE2' => ['securite-presidentielle-institutionnelle'], 'PS-UE3' => ['intelligence-analyse-menaces'], 'PS-UE4' => ['gestion-operations-securite']],
     'diplomatic-protocol' => ['DP-UE1' => ['protocole-presidentiel'], 'DP-UE2' => ['protocole-diplomatique']],
 ];
@@ -288,6 +317,7 @@ $depth = array_merge_recursive(
     require APP_ROOT . '/database/seeds/depth-security-a.php',
     require APP_ROOT . '/database/seeds/depth-security-b.php',
     require APP_ROOT . '/database/seeds/depth-protocol.php',
+    [$common['slug'] => $common['depth']],
 );
 foreach ($depth as $slug => $parts) {
     $mid = (int) Database::value('SELECT id FROM modules WHERE slug = ?', [$slug]);

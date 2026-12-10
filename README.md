@@ -89,8 +89,8 @@ Le super administrateur est `ADMIN_EMAIL`, avec le mot de passe affiché par `bi
 
 - **Accueil en douze sections** : ouverture, chiffres clés animés, présentation, départements, modules, pédagogie,
   tarif, parcours d'admission, certification, FAQ, appel à candidature et pied de page.
-- **Catalogue** des 6 modules. Chaque fiche détaille les objectifs, le programme (chapitres), la durée, les
-  compétences, les prérequis, les supports et les modalités d'évaluation.
+- **Catalogue** des 7 modules, dont le tronc commun juridique, déontologique et de communication. Chaque fiche
+  détaille les objectifs, le programme (chapitres), la durée, les compétences, les prérequis, les supports et les modalités d'évaluation.
 - **Pages des départements.** La Sécurité présidentielle utilise l'encre ; le Protocole diplomatique utilise le
   vert et l'ivoire.
 - Pages de l'académie, conditions générales, politique de confidentialité, conditions de paiement et mentions
@@ -286,8 +286,8 @@ Le détail figure dans [docs/SECURITE.md](docs/SECURITE.md). En résumé :
 ## 8. Tests
 
 ```bash
-php tests/run.php    # 34 tests d'intégration sur la base psda_test (reconstruite à chaque exécution)
-php tests/http.php   # 147 vérifications de bout en bout via le serveur PHP intégré
+php tests/run.php    # 35 tests d'intégration sur la base psda_test (reconstruite à chaque exécution)
+php tests/http.php   # 149 vérifications de bout en bout via le serveur PHP intégré
 ```
 
 **`tests/run.php`** couvre :

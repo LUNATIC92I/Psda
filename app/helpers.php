@@ -349,3 +349,19 @@ function hours_label(float $h): string
 {
     return str_replace('.', ',', rtrim(rtrim(number_format($h, 1, '.', ''), '0'), '.')) . ' h';
 }
+
+/** Roman numeral for a module or formation number (any positive integer; others are shown as digits). */
+function roman(int $n): string
+{
+    if ($n < 1 || $n > 3999) {
+        return (string) $n;
+    }
+    $out = '';
+    foreach (['M' => 1000, 'CM' => 900, 'D' => 500, 'CD' => 400, 'C' => 100, 'XC' => 90, 'L' => 50, 'XL' => 40, 'X' => 10, 'IX' => 9, 'V' => 5, 'IV' => 4, 'I' => 1] as $r => $v) {
+        while ($n >= $v) {
+            $out .= $r;
+            $n -= $v;
+        }
+    }
+    return $out;
+}

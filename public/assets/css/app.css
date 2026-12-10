@@ -245,6 +245,7 @@ p { margin: 0 0 1em; }
 .dept-tag { display: inline-block; font-size: .66rem; letter-spacing: .16em; text-transform: uppercase; padding: 3px 8px; border: 1px solid currentColor; margin-top: 8px; }
 .dept-tag--security { color: var(--ink); }
 .dept-tag--protocol { color: var(--green); }
+.dept-tag--general { color: var(--bronze); }
 [data-theme="dark"] .dept-tag--security, [data-theme="dark"] .dept-tag--protocol { color: var(--bronze-soft); }
 
 /* Objectives */

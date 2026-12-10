@@ -9,6 +9,7 @@
 
 $security = require __DIR__ . '/enrichment-security.php';
 $protocol = require __DIR__ . '/enrichment-protocol.php';
+$common = require __DIR__ . '/module-common.php';
 
 return [
   'courses' => [
@@ -19,12 +20,12 @@ return [
       'admission_requirements' => "Dossier complet : pièce d'identité, curriculum vitae, diplôme le plus élevé.\nNiveau baccalauréat ou expérience professionnelle équivalente.\nCasier judiciaire vierge exigé avant l'accès aux modules à contenu restreint.\nEntretien de motivation avec l'équipe pédagogique.",
       'prerequisites' => "Français courant à l'écrit et à l'oral.\nAisance avec les outils numériques de base.\nAptitude physique compatible avec les exercices pratiques encadrés.",
       'skills' => "Rédiger une note de sûreté et une note d'analyse.\nÉtablir un ordre de préséance et un plan de table.\nConcevoir le conducteur d'une cérémonie.\nPlanifier un dispositif de sécurité événementiel.\nAnimer une cellule de coordination ou de crise.\nConduire un retour d'expérience.",
-      'programme' => "<h3>Trimestre 1</h3><p>Module 1 : Protection rapprochée des hautes personnalités. Module 3 : Protocole présidentiel.</p><h3>Trimestre 2</h3><p>Module 2 : Sécurité présidentielle et institutionnelle. Module 4 : Protocole diplomatique.</p><h3>Trimestre 3</h3><p>Module 5 : Intelligence et analyse des menaces.</p><h3>Trimestre 4</h3><p>Module 6 : Gestion des opérations de sécurité, puis projet de synthèse et soutenance.</p>",
-      'total_hours' => 368,
+      'programme' => "<h3>Trimestre 1</h3><p>Module 7 : Cadre juridique, déontologie et communication institutionnelle (tronc commun). Module 1 : Protection rapprochée des hautes personnalités. Module 3 : Protocole présidentiel.</p><h3>Trimestre 2</h3><p>Module 2 : Sécurité présidentielle et institutionnelle. Module 4 : Protocole diplomatique.</p><h3>Trimestre 3</h3><p>Module 5 : Intelligence et analyse des menaces.</p><h3>Trimestre 4</h3><p>Module 6 : Gestion des opérations de sécurité, puis projet de synthèse et soutenance.</p>",
+      'total_hours' => 408,
       'tracks' => [
         ['Tronc commun', 'Fondamentaux partagés par les deux départements.', [
-          ['CI-UE1', 'Cadre juridique, déontologie et communication', 40, 'Droit applicable, éthique professionnelle et communication institutionnelle.'],
-          ['CI-UE2', 'Méthodes d\'analyse et de planification', 48, 'Analyse des risques, veille en sources ouvertes, planification et retour d\'expérience.'],
+          ['CI-UE1', 'Cadre juridique, déontologie et communication', 40, 'Module 7 : droit applicable, éthique professionnelle et communication institutionnelle.'],
+          ['CI-UE2', 'Méthodes d\'analyse et de planification', 60, 'Analyse des risques, veille en sources ouvertes, planification et retour d\'expérience.'],
         ]],
         ['Sécurité', 'Département Presidential Security.', [
           ['CI-UE3', 'Protection des personnalités', 72, 'Module 1.'],
@@ -72,5 +73,5 @@ return [
       ],
     ],
   ],
-  'modules' => $security + $protocol,
+  'modules' => $security + $protocol + [$common['slug'] => $common['enrichment']],
 ];

@@ -78,13 +78,15 @@ du serveur, qui ont priorité sur le fichier. Ils ne doivent jamais apparaître 
 ```bash
 php bin/migrate.php
 php bin/seed.php               # rôles, permissions et super administrateur uniquement
-php bin/seed.php --programme   # (facultatif) programme pédagogique : 3 formations, 6 modules, 42 leçons, 12 évaluations
+php bin/seed.php --programme   # (facultatif) programme pédagogique : 3 formations, 7 modules, 50 leçons, 14 évaluations
 ```
 
 Le programme chargé par `--programme` reste marqué DÉMO et **masqué du site public** jusqu'à ce que la direction
 le relise puis l'adopte depuis **Données de démonstration › Adopter comme programme officiel**. Relancer la même
 commande après une mise à jour applique les nouveaux contenus aux seules leçons que l'académie n'a jamais
-modifiées : un texte retouché par l'équipe pédagogique n'est jamais écrasé.
+modifiées : un texte retouché par l'équipe pédagogique n'est jamais écrasé. Sur une installation antérieure,
+elle ajoute aussi le module 7 en tête du cycle intégré (tant que ce cycle n'a pas été adopté) et corrige les
+valeurs d'origine du cycle (408 h, unité CI-UE2 à 60 h) qui n'ont pas été modifiées depuis.
 
 Connectez-vous ensuite avec le compte super administrateur et changez son mot de passe via « Mot de passe oublié ».
 Créez les comptes du personnel depuis **Comptes et rôles**, les fiches du personnel depuis **Personnel

@@ -453,7 +453,7 @@ test('Programme de démonstration enrichi : chapitres, leçons, évaluations, un
     same(0, (int) Database::value('SELECT COUNT(*) FROM lessons WHERE is_demo = 1 AND chapter_id IS NULL'));
     check((int) Database::value('SELECT COUNT(*) FROM chapters WHERE is_demo = 1') >= 12);
     check((int) Database::value('SELECT COUNT(*) FROM lessons WHERE kind IN ("practical", "case_study")') >= 10);
-    same(6, (int) Database::value('SELECT COUNT(*) FROM assessments WHERE kind <> "quiz"'));
+    same(7, (int) Database::value('SELECT COUNT(*) FROM assessments WHERE kind <> "quiz"'));
     same(0, (int) Database::value('SELECT COUNT(*) FROM questions q JOIN assessments a ON a.id = q.assessment_id WHERE a.kind <> "quiz" AND (q.guidance IS NULL OR q.guidance = "")'));
     same(0, (int) Database::value('SELECT COUNT(*) FROM courses WHERE is_demo = 1 AND (objectives IS NULL OR programme IS NULL OR total_hours = 0)'));
     check((int) Database::value('SELECT COUNT(*) FROM teaching_units') >= 11);
@@ -479,13 +479,44 @@ test('Enrichissement idempotent et respectueux des modifications', function () u
 
 test('Approfondissements et dossiers d\'exercices appliqués', function () {
     // The edited lesson of the previous test keeps the academy's text; every other course lesson is deepened.
-    same(30, (int) Database::value('SELECT COUNT(*) FROM lessons WHERE body LIKE "%<h3>Approfondissement</h3>%"'));
-    same(11, (int) Database::value('SELECT COUNT(*) FROM lessons WHERE kind IN ("practical", "case_study") AND body LIKE "%<h3>Livrable attendu</h3>%"'));
+    same(36, (int) Database::value('SELECT COUNT(*) FROM lessons WHERE body LIKE "%<h3>Approfondissement</h3>%"'));
+    same(13, (int) Database::value('SELECT COUNT(*) FROM lessons WHERE kind IN ("practical", "case_study") AND body LIKE "%<h3>Livrable attendu</h3>%"'));
     same(0, (int) Database::value('SELECT COUNT(*) FROM lessons WHERE body LIKE "%<h3>Approfondissement</h3>%<h3>Approfondissement</h3>%"'));
     foreach (Database::all('SELECT title, body FROM lessons WHERE body LIKE "%<h3>Approfondissement</h3>%"') as $l) {
         check(strpos($l['body'], '<h3>Approfondissement</h3>') < (strpos($l['body'], '<h4>À retenir</h4>') ?: PHP_INT_MAX), 'section placed before « À retenir » : ' . $l['title']);
         same(substr_count($l['body'], '<'), substr_count(HtmlSanitizer::clean($l['body']), '<'), 'tags kept by the sanitizer : ' . $l['title']);
     }
+});
+
+test('Tronc commun : module 7 rattaché à CI-UE1 et volumes cohérents', function () use ($root) {
+    $ci = (int) Database::value('SELECT id FROM courses WHERE slug = "cycle-integre"');
+    $m7 = (int) Database::value('SELECT id FROM modules WHERE slug = "cadre-juridique-deontologie-communication"');
+    $link = fn () => Database::one('SELECT cm.position, u.code FROM course_modules cm LEFT JOIN teaching_units u ON u.id = cm.unit_id WHERE cm.course_id = ? AND cm.module_id = ?', [$ci, $m7]);
+    same(['position' => 1, 'code' => 'CI-UE1'], array_map(fn ($v) => is_numeric($v) ? (int) $v : $v, $link() ?: []));
+    same('general', Database::value('SELECT department FROM modules WHERE id = ?', [$m7]));
+    same(3, (int) Database::value('SELECT COUNT(*) FROM chapters WHERE module_id = ?', [$m7]));
+    same(8, (int) Database::value('SELECT COUNT(*) FROM lessons WHERE module_id = ?', [$m7]));
+    // Every unit of the integrated cycle now has modules whose hours match it, and the cycle total matches its units.
+    foreach (Database::all('SELECT u.code, u.hours, COALESCE(SUM(m.duration_hours), 0) AS mh FROM teaching_units u LEFT JOIN course_modules cm ON cm.unit_id = u.id LEFT JOIN modules m ON m.id = cm.module_id WHERE u.course_id = ? GROUP BY u.id, u.code, u.hours', [$ci]) as $u) {
+        same((int) $u['hours'], (int) $u['mh'], $u['code']);
+    }
+    same(408, (int) Database::value('SELECT total_hours FROM courses WHERE id = ?', [$ci]));
+
+    // An installation made before module 7: the module is linked at the head of the cycle and the original
+    // values are corrected, while a value changed by the academy is kept.
+    Database::query('DELETE FROM course_modules WHERE course_id = ? AND module_id = ?', [$ci, $m7]);
+    Database::query('UPDATE course_modules SET position = position - 1 WHERE course_id = ?', [$ci]);
+    Database::query('UPDATE teaching_units SET hours = 48 WHERE code = "CI-UE2"');
+    Database::query('UPDATE courses SET total_hours = 400 WHERE id = ?', [$ci]);
+    exec(escapeshellarg(PHP_BINARY) . ' ' . $root . '/bin/seed.php --catalogue 2>&1', $out, $code);
+    same(0, $code);
+    same(['position' => 1, 'code' => 'CI-UE1'], array_map(fn ($v) => is_numeric($v) ? (int) $v : $v, $link() ?: []));
+    same(7, (int) Database::value('SELECT MAX(position) FROM course_modules WHERE course_id = ?', [$ci]));
+    same(60, (int) Database::value('SELECT hours FROM teaching_units WHERE code = "CI-UE2"'));
+    same(400, (int) Database::value('SELECT total_hours FROM courses WHERE id = ?', [$ci]));
+    Database::query('UPDATE courses SET total_hours = 408 WHERE id = ?', [$ci]);
+    same(['I', 'VI', 'VII', 'IX', 'XIV', 'XL'], array_map('roman', [1, 6, 7, 9, 14, 40]));
+    same('0', roman(0));
 });
 
 test('Production : programme chargeable, comptes de démonstration refusés', function () use ($root) {

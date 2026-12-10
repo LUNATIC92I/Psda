@@ -1,12 +1,11 @@
 <?php
-$romans = ['I','II','III','IV','V','VI','VII','VIII'];
 $isSec = $m['department'] === 'security';
 $lines = fn (string $s) => array_filter(array_map('trim', explode("\n", $s)));
 ?>
 <header class="page-head <?= $isSec ? 'page-head--ink' : 'page-head--green' ?>">
   <div class="wrap">
-    <nav class="crumbs" aria-label="Fil d'Ariane"><a href="<?= e(url('/')) ?>">Accueil</a><span>/</span><a href="<?= e(url('/formations')) ?>">Formations</a><span>/</span><span>Module <?= e($romans[$m['number'] - 1]) ?></span></nav>
-    <span class="label" style="color:var(--bronze-soft);margin-top:30px">Module <?= e($romans[$m['number'] - 1]) ?> · <?= $isSec ? 'Département Presidential Security' : 'Département Diplomatic Protocol' ?></span>
+    <nav class="crumbs" aria-label="Fil d'Ariane"><a href="<?= e(url('/')) ?>">Accueil</a><span>/</span><a href="<?= e(url('/formations')) ?>">Formations</a><span>/</span><span>Module <?= e(roman((int) $m['number'])) ?></span></nav>
+    <span class="label" style="color:var(--bronze-soft);margin-top:30px">Module <?= e(roman((int) $m['number'])) ?> · <?= ['security' => 'Département Presidential Security', 'protocol' => 'Département Diplomatic Protocol'][$m['department']] ?? 'Tronc commun des deux départements' ?></span>
     <h1 class="h1"><?= e($m['title']) ?></h1>
     <p class="lede"><?= e($m['summary']) ?></p>
   </div>
@@ -64,7 +63,7 @@ $lines = fn (string $s) => array_filter(array_map('trim', explode("\n", $s)));
     <span class="label">Autres modules</span>
     <div class="index" style="margin-top:20px">
       <?php foreach ($siblings as $s): if ($s['slug'] === $m['slug']) continue; ?>
-      <a class="index__row index__row--compact" href="<?= e(url('/formations/' . $s['slug'])) ?>"><span class="index__num"><?= e($romans[$s['number'] - 1]) ?></span><span class="index__title" style="font-size:1.25rem"><?= e($s['title']) ?></span><span class="index__go" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span></a>
+      <a class="index__row index__row--compact" href="<?= e(url('/formations/' . $s['slug'])) ?>"><span class="index__num"><?= e(roman((int) $s['number'])) ?></span><span class="index__title" style="font-size:1.25rem"><?= e($s['title']) ?></span><span class="index__go" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span></a>
       <?php endforeach; ?>
     </div>
   </div>

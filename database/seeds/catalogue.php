@@ -4,8 +4,8 @@
 return [
   'courses' => [
     ['slug' => 'cycle-integre', 'code' => 'PSDA-CI', 'title' => 'Cycle intégré Sécurité et Protocole', 'department' => 'joint', 'duration_months' => 12, 'position' => 1,
-     'summary' => 'Le parcours complet de l\'académie : les six modules des deux départements, de la protection rapprochée au protocole diplomatique, sur quatre trimestres.',
-     'modules' => [1 => 1, 2 => 1, 3 => 1, 4 => 1, 5 => 1, 6 => 1]],
+     'summary' => 'Le parcours complet de l\'académie : le tronc commun juridique et déontologique, puis les six modules des deux départements, de la protection rapprochée au protocole diplomatique, sur quatre trimestres.',
+     'modules' => [7 => 1, 1 => 1, 2 => 1, 3 => 1, 4 => 1, 5 => 1, 6 => 1]],
     ['slug' => 'presidential-security', 'code' => 'PSDA-PS', 'title' => 'Cycle Presidential Security', 'department' => 'security', 'duration_months' => 9, 'position' => 2,
      'summary' => 'Protection des hautes personnalités, sécurité institutionnelle, analyse des menaces et conduite des opérations de sécurité, sur trois trimestres.',
      'modules' => [1 => 1, 2 => 1, 5 => 1, 6 => 1]],
@@ -160,5 +160,6 @@ return [
         ['Le rapport de fin de mission consigne :', [['Les faits, les décisions et les écarts', 1], ['Uniquement les réussites', 0], ['Les opinions personnelles des agents', 0]]],
       ],
     ],
+    7 => (require __DIR__ . '/module-common.php')['module'],
   ],
 ];
