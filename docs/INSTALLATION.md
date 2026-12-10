@@ -77,11 +77,14 @@ du serveur, qui ont priorité sur le fichier. Ils ne doivent jamais apparaître 
 
 ```bash
 php bin/migrate.php
-php bin/seed.php           # rôles, permissions, super administrateur, catalogue (sans données de démonstration)
+php bin/seed.php           # rôles, permissions et super administrateur uniquement
+# php bin/seed.php --catalogue   (facultatif) programme d'exemple marqué DÉMO, à remplacer par le programme réel
 ```
 
 Connectez-vous ensuite avec le compte super administrateur et changez son mot de passe via « Mot de passe oublié ».
-Créez les comptes du personnel depuis **Personnel et rôles**, et les formateurs depuis **Formateurs**.
+Créez les comptes du personnel depuis **Comptes et rôles**, les fiches du personnel depuis **Personnel
+administratif** et les formateurs depuis **Formateurs**. Le [guide d'administration](ADMINISTRATION.md) décrit
+chaque rubrique.
 
 > `bin/seed.php --demo` et `bin/migrate.php --fresh` sont refusés lorsque `APP_ENV=production`.
 

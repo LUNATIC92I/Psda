@@ -33,6 +33,7 @@ fonctionne sans aucun CDN.
 
 Documentation détaillée :
 
+- [docs/ADMINISTRATION.md](docs/ADMINISTRATION.md) : guide d'administration pour la direction et les équipes.
 - [docs/INSTALLATION.md](docs/INSTALLATION.md) : installation sur un serveur Linux ou chez un hébergeur PHP.
 - [docs/PAIEMENTS.md](docs/PAIEMENTS.md) : configuration de CinetPay et des renouvellements.
 - [docs/SECURITE.md](docs/SECURITE.md) : sécurité, sauvegardes et conservation des données.
@@ -52,7 +53,7 @@ mysql -u root -p -e "CREATE DATABASE psda CHARACTER SET utf8mb4 COLLATE utf8mb4_
   CREATE USER 'psda'@'localhost' IDENTIFIED BY 'mot-de-passe';
   GRANT ALL ON psda.* TO 'psda'@'localhost';"
 
-php bin/migrate.php                       # crée les 33 tables
+php bin/migrate.php                       # crée les 41 tables
 php bin/seed.php --demo                   # rôles, catalogue, comptes et données de démonstration
 php -d upload_max_filesize=6M -d post_max_size=26M -S 127.0.0.1:8000 -t public server.php
 ```
@@ -74,7 +75,7 @@ Ces comptes sont créés par `php bin/seed.php --demo`. Le mot de passe de tous 
 | Rôle                  | Identifiant                   |
 |-----------------------|-------------------------------|
 | Administrateur        | `admin@demo.psda.local`       |
-| Directeur pédagogique | `direction@demo.psda.local`   |
+| Administrateur pédagogique | `direction@demo.psda.local` |
 | Formateur (signataire)| `formateur@demo.psda.local`   |
 | Formatrice protocole  | `protocole@demo.psda.local`   |
 | Comptable             | `comptable@demo.psda.local`   |
@@ -122,29 +123,30 @@ Le super administrateur est `ADMIN_EMAIL`, avec le mot de passe affiché par `bi
 
 ### Administration (`/admin`)
 
-Les menus et les actions sont filtrés selon les permissions de chaque rôle.
+Les menus et les actions sont filtrés selon les permissions de chaque rôle. Le
+[guide d'administration](docs/ADMINISTRATION.md) explique chaque rubrique pour la direction et les équipes.
 
 | Rubrique | Contenu |
 |---|---|
 | Tableau de bord | Indicateurs, encaissements sur 12 mois, inscriptions par formation, candidatures mensuelles (Chart.js) |
-| Candidatures | Filtres, consultation des pièces (flux sécurisé), admission ou refus motivé |
-| Étudiants | Fiche, progression, résultats, transactions, suspension du compte |
-| Formateurs | Création, habilitation à signer les certifications, carte formateur |
-| Formations et modules | Fiches, chapitres (HTML filtré par liste blanche), publication, contenus restreints |
-| Calendrier | Séances par formation, module et formateur |
-| Évaluations | Questionnaires à choix unique ou multiple, seuil, durée, tentatives |
+| Pilotage académique | Effectifs pédagogiques, contenus en attente, copies à corriger, complétude de chaque formation |
+| Contenus à valider | File des contenus soumis : validation, refus motivé, publication, historique |
+| Formations et modules | Formations, parcours, unités d'enseignement, modules, chapitres, leçons (éditeur riche, aperçu), ressources |
+| Calendrier | Séances par type, report et annulation motivés, contrôle des conflits, notification des étudiants |
+| Évaluations | QCM, questions ouvertes, études de cas, exercices pratiques, examens ; barème, fenêtre d'ouverture |
+| Corrections, résultats | Correction manuelle au demi-point avec commentaires, résultats par évaluation |
 | Certifications | Éligibilité calculée, délivrance par un formateur habilité, révocation motivée |
-| Abonnements, échéances | Suivi, relances, résiliation |
-| Transactions | Vérification serveur, demandes de remboursement, séparation des transactions de test |
-| Remboursements | Traitement par la comptabilité avec la référence du prestataire |
-| Webhooks | Journal des notifications du prestataire (signature, traitement) |
-| Rapports | Mensuels ou trimestriels, version PDF imprimable |
-| Exports | CSV (UTF-8, point-virgule) et Excel (.xlsx natif) |
-| Notifications | Envoi à tous les participants, à une formation ou à un rôle, avec copie par e-mail en option |
-| Personnel et rôles | Comptes et matrice des permissions |
+| Candidatures, étudiants | Admission ou refus motivé, fiche, progression, résultats, suspension |
+| Formateurs | Fiche complète, photo, CV, statut, affectations, profil public avec accord écrit, carte formateur |
+| Personnel administratif | Fiches internes par service, compte facultatif, jamais publiées |
+| Comptes et rôles | Comptes du personnel et matrice des permissions |
+| Abonnements, échéances, transactions, remboursements, webhooks | Suivi financier et vérification serveur |
+| Rapports, exports, notifications | Rapports imprimables, CSV et Excel, messages ciblés |
+| Données de démonstration | Inventaire, visibilité publique, archivage, désactivation, suppression avec sauvegarde |
 | Journal d'audit | Toutes les actions sensibles du personnel |
 
-Les rôles fournis sont : Super administrateur, Administrateur, Directeur pédagogique, Formateur, Comptable et
+Rôles fournis : Super administrateur, Directeur général, Directeur académique, Administrateur, Administrateur
+pédagogique, Responsable des ressources humaines, Responsable financier, Formateur, Secrétaire administratif et
 Étudiant.
 
 ### Documents à l'image de l'académie
@@ -237,14 +239,16 @@ rendue dans son gabarit.
 
 ## 6. Base de données
 
-Le schéma complet se trouve dans [`database/migrations/001_core_schema.sql`](database/migrations/001_core_schema.sql).
+Le schéma se trouve dans [`database/migrations`](database/migrations) : `001_core_schema.sql`, puis
+`002_academic_management.sql` pour la gestion académique.
 Il est en InnoDB, en utf8mb4, avec des clés étrangères et des index.
 
 | Domaine | Tables |
 |---|---|
 | Accès | `roles`, `permissions`, `role_permissions`, `users`, `login_attempts`, `password_resets` |
-| Personnes | `student_profiles`, `trainers` |
-| Catalogue | `courses`, `modules`, `course_modules`, `lessons`, `course_sessions` |
+| Personnes | `student_profiles`, `trainers`, `staff_members` |
+| Catalogue | `courses`, `tracks`, `teaching_units`, `modules`, `course_modules`, `course_trainers`, `module_trainers`, `chapters`, `lessons`, `resources`, `course_sessions` |
+| Validation | `content_history` |
 | Admissions | `applications`, `application_documents`, `enrollments` |
 | Apprentissage | `lesson_progress`, `assessments`, `questions`, `answers`, `results` |
 | Facturation | `subscriptions`, `subscription_installments`, `payment_methods`, `payment_mandates`, `transactions`, `invoices`, `refunds`, `payment_webhooks` |
@@ -279,8 +283,8 @@ Le détail figure dans [docs/SECURITE.md](docs/SECURITE.md). En résumé :
 ## 8. Tests
 
 ```bash
-php tests/run.php    # 30 tests d'intégration sur la base psda_test (reconstruite à chaque exécution)
-php tests/http.php   # 64 vérifications de bout en bout via le serveur PHP intégré
+php tests/run.php    # 32 tests d'intégration sur la base psda_test (reconstruite à chaque exécution)
+php tests/http.php   # 109 vérifications de bout en bout via le serveur PHP intégré
 ```
 
 **`tests/run.php`** couvre :
@@ -295,8 +299,9 @@ php tests/http.php   # 64 vérifications de bout en bout via le serveur PHP int�
   résiliation et la reprise ;
 - la bascule en paiement manuel pour les moyens sans mandat, le refus de paiement, et le refus de candidature
   avec remboursement ;
-- la correction des évaluations, l'éligibilité, l'habilitation du signataire, et la délivrance et la révocation
-  des certificats.
+- la correction des évaluations, l'éligibilité (copies rédigées comprises), l'habilitation du signataire, et la
+  délivrance et la révocation des certificats ;
+- le programme d'exemple enrichi, l'idempotence de son chargement et le respect des contenus modifiés.
 
 **`tests/http.php`** couvre :
 
@@ -305,7 +310,10 @@ php tests/http.php   # 64 vérifications de bout en bout via le serveur PHP int�
 - les accès interdits par rôle et le CSRF ;
 - les exports ;
 - le parcours complet de candidature et de paiement par le simulateur ;
-- le webhook non signé.
+- le webhook non signé ;
+- les pages de gestion académique pour chaque rôle et les refus attendus ;
+- les recueils imprimables et l'absence de profils fictifs sur le site public ;
+- les données de démonstration : masquage, sauvegarde préalable, éléments protégés, désactivation des comptes.
 
 La base de test est définie par `DB_TEST_DATABASE`, par défaut `psda_test`. Elle doit être dédiée et jetable,
 et l'utilisateur MySQL doit y avoir tous les droits.
@@ -342,5 +350,8 @@ et l'utilisateur MySQL doit y avoir tous les droits.
 - **Mentions légales et fiscalité.** L'identité juridique, le numéro d'immatriculation, l'adresse et le régime de
   TVA de l'établissement sont à compléter dans les pages légales et sur les factures. Les emplacements sont
   signalés.
+- **Programme réel.** Le programme livré est un exemple marqué DÉMO. Le programme officiel, les fiches des
+  formateurs réels (avec leur accord pour un profil public) et les dates des sessions sont à saisir par
+  l'académie ; la démonstration se retire ensuite depuis **Données de démonstration**.
 - **PDF.** Les documents sont générés en HTML imprimable, et le PDF est produit par le navigateur. Aucune
   bibliothèque PDF côté serveur n'est nécessaire.
