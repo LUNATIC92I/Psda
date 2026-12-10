@@ -74,9 +74,9 @@ final class ResourceController extends Controller
         $this->redirect($back . '#ressources', 'Ressource ajoutée.');
     }
 
-    public function delete(string $rid): void
+    public function delete(string $id): void
     {
-        $r = Database::one('SELECT * FROM resources WHERE id = ?', [$this->int($rid)]);
+        $r = Database::one('SELECT * FROM resources WHERE id = ?', [$this->int($id)]);
         $this->notFoundUnless($r);
         [$type, $id, $owner] = $this->owner($r['owner_type'], (int) $r['owner_id']);
         $this->assertEditable($type, $owner);
@@ -92,9 +92,9 @@ final class ResourceController extends Controller
     }
 
     /** Staff download. */
-    public function download(string $rid): void
+    public function download(string $id): void
     {
-        $r = Database::one('SELECT * FROM resources WHERE id = ? AND file_path IS NOT NULL', [$this->int($rid)]);
+        $r = Database::one('SELECT * FROM resources WHERE id = ? AND file_path IS NOT NULL', [$this->int($id)]);
         $this->notFoundUnless($r);
         [$type, , $owner] = $this->owner($r['owner_type'], (int) $r['owner_id']);
         if (!self::staffMaySee($type, $owner)) {
@@ -104,9 +104,9 @@ final class ResourceController extends Controller
     }
 
     /** Student download: only for published content of a formation the student may access. */
-    public function studentDownload(string $rid): void
+    public function studentDownload(string $id): void
     {
-        $r = Database::one('SELECT * FROM resources WHERE id = ? AND file_path IS NOT NULL AND kind <> "image"', [$this->int($rid)]);
+        $r = Database::one('SELECT * FROM resources WHERE id = ? AND file_path IS NOT NULL AND kind <> "image"', [$this->int($id)]);
         $this->notFoundUnless($r);
         $this->assertStudentAccess($r);
         Upload::stream($r['file_path'], $r['original_name'] ?: 'document', $r['mime'], (bool) $r['is_downloadable'] && $r['mime'] !== 'application/pdf');
@@ -132,9 +132,9 @@ final class ResourceController extends Controller
     }
 
     /** Serves an editor image to staff in scope or to students with access to the lesson. */
-    public function media(string $rid): void
+    public function media(string $id): void
     {
-        $r = Database::one('SELECT * FROM resources WHERE id = ? AND kind = "image"', [$this->int($rid)]);
+        $r = Database::one('SELECT * FROM resources WHERE id = ? AND kind = "image"', [$this->int($id)]);
         $this->notFoundUnless($r);
         $role = Auth::user()['role_slug'] ?? '';
         if ($role === 'student') {

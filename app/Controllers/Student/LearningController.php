@@ -206,7 +206,7 @@ final class LearningController extends Controller
 
     public function calendar(): void
     {
-        $month = preg_match('/^\d{4}-\d{2}$/', (string) ($_GET['mois'] ?? '')) ? $_GET['mois'] : gmdate('Y-m');
+        $month = month_param();
         $start = new \DateTimeImmutable($month . '-01');
         $end = $start->modify('last day of this month');
         $events = Database::all(

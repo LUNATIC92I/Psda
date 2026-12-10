@@ -21,7 +21,7 @@ final class SessionController extends Controller
 
     public function index(): void
     {
-        $month = preg_match('/^\d{4}-\d{2}$/', (string) ($_GET['mois'] ?? '')) ? (string) $_GET['mois'] : date('Y-m');
+        $month = month_param();
         $start = new \DateTimeImmutable($month . '-01');
         $course = ctype_digit((string) ($_GET['formation'] ?? '')) ? (int) $_GET['formation'] : 0;
         $where = $course ? ' AND s.course_id = ' . $course : '';

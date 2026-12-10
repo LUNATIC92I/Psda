@@ -273,3 +273,13 @@ function video_embed(?string $url): ?string
     }
     return null;
 }
+
+/** A month given in the query string (YYYY-MM), checked strictly; the current month otherwise. */
+function month_param(string $key = 'mois'): string
+{
+    $v = (string) ($_GET[$key] ?? '');
+    if (preg_match('/^(\d{4})-(\d{2})$/', $v, $m) && (int) $m[1] >= 2000 && (int) $m[1] <= 2100 && (int) $m[2] >= 1 && (int) $m[2] <= 12) {
+        return $v;
+    }
+    return gmdate('Y-m');
+}

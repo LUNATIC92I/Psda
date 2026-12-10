@@ -207,6 +207,46 @@ t('Module : chapitres, exercices et textes officiels', str_contains($mod, 'Recue
 $pub = req('GET', '/formations/' . (string) $db('SELECT slug FROM modules WHERE is_demo = 1 ORDER BY number LIMIT 1'));
 t('Page publique : aucun formateur fictif nommé, chapitres affichés', $pub['status'] === 200 && !preg_match('/KOUASSI|DIALLO|MENSAH/', $pub['body']) && str_contains($pub['body'], 'programme__chap'));
 
+echo "\nDocuments et images pédagogiques\n";
+$mid = (int) $db('SELECT id FROM modules WHERE slug = ?', [$mslug]);
+$upload = function (string $path, array $fields) use ($aj, $base) {
+    $tok = token(req('GET', '/admin/formations', [], $aj)['body']);
+    $ch = curl_init($base . $path);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEJAR => $aj, CURLOPT_COOKIEFILE => $aj, CURLOPT_POST => true, CURLOPT_POSTFIELDS => ['_csrf' => $tok] + $fields]);
+    $body = (string) curl_exec($ch);
+    $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    unset($ch);
+    return ['status' => $status, 'body' => $body];
+};
+$r = $upload('/admin/ressources', ['owner_type' => 'module', 'owner_id' => (string) $mid, 'title' => 'Fiche de test', 'kind' => 'document', 'back' => '/admin/formations', 'file' => new CURLFile($pdf, 'application/pdf', 'fiche.pdf')]);
+$resId = (int) $db('SELECT id FROM resources WHERE owner_type = "module" AND owner_id = ? AND title = "Fiche de test" ORDER BY id DESC LIMIT 1', [$mid]);
+t('Document joint à un module', $r['status'] === 302 && $resId > 0, (string) $r['status']);
+$d = req('GET', "/admin/ressources/$resId", [], $aj);
+t('Téléchargement par l\'équipe pédagogique', $d['status'] === 200 && str_starts_with($d['body'], '%PDF'), (string) $d['status']);
+$d = req('GET', "/espace/ressources/$resId", [], $sj);
+t('Téléchargement par le participant inscrit', $d['status'] === 200 && str_starts_with($d['body'], '%PDF'), (string) $d['status']);
+t('Document refusé hors périmètre (comptable)', req('GET', "/admin/ressources/$resId", [], $cj)['status'] === 403);
+t('Document inconnu : 404', req('GET', '/espace/ressources/999999', [], $sj)['status'] === 404 && req('GET', '/admin/ressources/0', [], $aj)['status'] === 404);
+$png = tempnam(sys_get_temp_dir(), 'png');
+file_put_contents($png, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='));
+$r = $upload('/admin/medias', ['owner_type' => 'module', 'owner_id' => (string) $mid, 'image' => new CURLFile($png, 'image/png', 'schema.png')]);
+$json = json_decode($r['body'], true) ?: [];
+$mediaPath = (string) parse_url((string) ($json['url'] ?? ''), PHP_URL_PATH);
+t('Image téléversée depuis l\'éditeur', $r['status'] === 200 && ($json['ok'] ?? false) && str_starts_with($mediaPath, '/medias/'), $r['status'] . ' ' . $r['body']);
+$i = req('GET', $mediaPath, [], $sj);
+t('Image servie au participant inscrit', $i['status'] === 200 && str_starts_with($i['body'], "\x89PNG"), (string) $i['status']);
+t('Image inconnue : 404', req('GET', '/medias/999999', [], $sj)['status'] === 404 && req('GET', '/medias/abc', [], $aj)['status'] === 404);
+t('Image non servie sans connexion', req('GET', $mediaPath)['status'] === 302);
+$tok = token(req('GET', '/admin/formations', [], $aj)['body']);
+req('POST', "/admin/ressources/$resId/supprimer", ['_csrf' => $tok, 'back' => '/admin/formations'], $aj);
+t('Document retiré', (int) $db('SELECT COUNT(*) FROM resources WHERE id = ?', [$resId]) === 0);
+@unlink($png);
+
+echo "\nParamètres de mois\n";
+foreach (['/admin/calendrier?mois=2026-99' => $aj, '/admin?mois=0000-00' => $aj, '/espace/calendrier?mois=2026-13' => $sj, '/espace/calendrier?mois=abc' => $sj] as $p => $j) {
+    t("Mois invalide toléré : $p", req('GET', $p, [], $j)['status'] === 200);
+}
+
 echo "\nDonnées de démonstration\n";
 $xj = tempnam(sys_get_temp_dir(), 'xj');
 $tok = token(req('GET', '/connexion', [], $xj)['body']);

@@ -30,7 +30,7 @@ final class DashboardController extends Controller
     public function reports(): void
     {
         $period = in_array($_GET['periode'] ?? '', ['mensuel', 'trimestriel'], true) ? $_GET['periode'] : 'mensuel';
-        $ref = preg_match('/^\d{4}-\d{2}$/', (string) ($_GET['mois'] ?? '')) ? $_GET['mois'] : gmdate('Y-m');
+        $ref = month_param();
         [$from, $to, $label] = Reports::range($period, $ref);
         $includeTest = isset($_GET['test']);
         $report = Reports::period($from, $to, $includeTest);
