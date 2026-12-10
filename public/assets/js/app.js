@@ -236,6 +236,22 @@
   /* Filters that apply as soon as a value is chosen ------------------- */
   $$('select[data-autosubmit]').forEach(s => s.addEventListener('change', () => s.form && s.form.submit()));
 
+  /* Question editor: show the fields that match the question type ---- */
+  $$('form[data-question-form]').forEach(f => {
+    const type = $('[data-question-type]', f);
+    if (!type) return;
+    const sync = () => {
+      $$('[data-for-types]', f).forEach(box => {
+        const on = box.dataset.forTypes.split(' ').includes(type.value);
+        box.hidden = !on;
+        $$('input, textarea', box).forEach(i => { i.disabled = !on; });
+      });
+      $$('[data-required-choice]', f).forEach(i => { i.required = ['single', 'multiple'].includes(type.value); });
+    };
+    type.addEventListener('change', sync);
+    sync();
+  });
+
   /* Confirmation for destructive actions ------------------------------ */
   /* The form is resubmitted with its original submitter once the user has confirmed. */
   $$('form[data-confirm]').forEach(f => f.addEventListener('submit', e => {

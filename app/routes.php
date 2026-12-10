@@ -137,6 +137,10 @@ $router->get('/admin/evaluations/{id}', [Admin\AssessmentController::class, 'edi
 $router->post('/admin/evaluations/{id}', [Admin\AssessmentController::class, 'update'], ['staff', 'perm:assessments.manage']);
 $router->post('/admin/evaluations/{id}/questions', [Admin\AssessmentController::class, 'storeQuestion'], ['staff', 'perm:assessments.manage']);
 $router->post('/admin/questions/{id}/supprimer', [Admin\AssessmentController::class, 'deleteQuestion'], ['staff', 'perm:assessments.manage']);
+$router->get('/admin/corrections', [Admin\GradingController::class, 'queue'], ['staff', 'perm:grading.manage']);
+$router->get('/admin/corrections/{id}', [Admin\GradingController::class, 'show'], ['staff']);
+$router->post('/admin/corrections/{id}', [Admin\GradingController::class, 'grade'], ['staff', 'perm:grading.manage']);
+$router->get('/admin/resultats', [Admin\GradingController::class, 'results'], ['staff', 'perm:results.view']);
 $router->get('/admin/certifications', [Admin\CertificateController::class, 'index'], ['staff', 'perm:certificates.view']);
 $router->post('/admin/certifications/{enrollment}/delivrer', [Admin\CertificateController::class, 'issue'], ['staff', 'perm:certificates.issue']);
 $router->post('/admin/certifications/{id}/revoquer', [Admin\CertificateController::class, 'revoke'], ['staff', 'perm:certificates.revoke']);

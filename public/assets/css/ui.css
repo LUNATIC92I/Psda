@@ -649,3 +649,16 @@ details.disclosure[open] > *:not(summary) { animation: rise .45s var(--ease-out)
 .sess-list li > div { display: grid; gap: 4px; }
 .sess-links { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 4px; }
 .is-struck { text-decoration: line-through; opacity: .7; }
+
+/* Assessments and correction */
+.q-card__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.q-card--written { border-left: 3px solid var(--bronze); padding-left: 16px; }
+.answer-text { white-space: normal; background: color-mix(in srgb, var(--ink) 4%, transparent); border-radius: var(--r-sm); padding: 14px 16px; margin: 10px 0; line-height: 1.65; }
+.answer-list { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 6px; }
+.answer-list li { padding: 6px 10px; border-radius: var(--r-xs); }
+.answer-list li.is-correct { background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.answer-list li.is-chosen:not(.is-correct) { background: color-mix(in srgb, var(--alert) 9%, transparent); }
+.grade-grid { grid-template-columns: 160px 1fr; }
+.question { border: 0; margin: 0 0 26px; padding: 0; }
+.question textarea { width: 100%; }
+@media (max-width: 720px) { .grade-grid { grid-template-columns: 1fr; } }

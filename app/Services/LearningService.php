@@ -91,21 +91,30 @@ final class LearningService
 
     public static function bestResult(int $userId, int $assessmentId): ?array
     {
-        return Database::one('SELECT * FROM results WHERE user_id = ? AND assessment_id = ? ORDER BY percent DESC, id ASC LIMIT 1', [$userId, $assessmentId]);
+        return Database::one('SELECT * FROM results WHERE user_id = ? AND assessment_id = ? ORDER BY status = "graded" DESC, percent DESC, id ASC LIMIT 1', [$userId, $assessmentId]);
     }
 
     /**
-     * Score a submission. $responses: question_id => answer_id | answer_id[].
-     * Multiple-choice questions score only when the selected set equals the correct set.
+     * Score a submission. $responses: question_id => answer_id | answer_id[] | text.
+     * Choice questions are corrected automatically (multiple choice scores only when the selected set equals the correct set).
+     * Open and practical answers are kept for the trainer: the result then waits for manual correction.
      */
     public static function grade(int $assessmentId, array $responses): array
     {
         $questions = Database::all('SELECT id, type, points FROM questions WHERE assessment_id = ?', [$assessmentId]);
         $score = 0;
         $max = 0;
+        $manual = false;
         $detail = [];
         foreach ($questions as $q) {
             $max += (int) $q['points'];
+            if (in_array($q['type'], ['open', 'practical'], true)) {
+                $text = $responses[$q['id']] ?? '';
+                $text = is_string($text) ? mb_substr(trim(str_replace("\r", '', $text)), 0, 20000) : '';
+                $detail[$q['id']] = ['text' => $text, 'points' => $text === '' ? 0 : null];
+                $manual = $manual || $text !== '';
+                continue;
+            }
             $correct = array_map('intval', array_column(Database::all('SELECT id FROM answers WHERE question_id = ? AND is_correct = 1', [$q['id']]), 'id'));
             $given = $responses[$q['id']] ?? [];
             $given = array_values(array_unique(array_map('intval', is_array($given) ? $given : [$given])));
@@ -117,7 +126,7 @@ final class LearningService
             }
             $detail[$q['id']] = ['given' => $given, 'correct' => $ok];
         }
-        return ['score' => $score, 'max' => $max, 'percent' => $max ? round($score * 100 / $max, 2) : 0, 'detail' => $detail];
+        return ['score' => $score, 'max' => $max, 'percent' => $max ? round($score * 100 / $max, 2) : 0, 'detail' => $detail, 'manual' => $manual];
     }
 
     public static function submit(int $userId, array $assessment, array $responses, string $startedAt): array
@@ -127,7 +136,7 @@ final class LearningService
             throw new \RuntimeException('Nombre maximal de tentatives atteint.');
         }
         $g = self::grade((int) $assessment['id'], $responses);
-        $passed = $g['percent'] >= (int) $assessment['pass_mark'];
+        $passed = !$g['manual'] && $g['percent'] >= (int) $assessment['pass_mark'];
         $id = Database::insert('results', [
             'assessment_id' => $assessment['id'],
             'user_id' => $userId,
@@ -136,14 +145,40 @@ final class LearningService
             'max_score' => $g['max'],
             'percent' => $g['percent'],
             'passed' => $passed ? 1 : 0,
-            'responses' => json_encode($g['detail']),
+            'status' => $g['manual'] ? 'pending_review' : 'graded',
+            'responses' => json_encode($g['detail'], JSON_UNESCAPED_UNICODE),
             'started_at' => $startedAt,
             'submitted_at' => now(),
+            'graded_at' => $g['manual'] ? null : now(),
         ]);
         $enr = self::enrollmentForModule($userId, (int) $assessment['module_id']);
         if ($enr) {
             self::refreshProgress((int) $enr['id']);
         }
-        return $g + ['passed' => $passed, 'attempt' => $attempt, 'result_id' => $id];
+        if ($g['manual']) {
+            self::notifyGraders($assessment);
+        }
+        return $g + ['passed' => $passed, 'attempt' => $attempt, 'result_id' => $id, 'pending' => $g['manual']];
+    }
+
+    /** Trainers of the module (or, failing that, staff allowed to grade everything) are told a paper awaits correction. */
+    private static function notifyGraders(array $assessment): void
+    {
+        $mid = (int) $assessment['module_id'];
+        $ids = array_map('intval', array_column(Database::all(
+            'SELECT t.user_id FROM modules m JOIN trainers t ON t.id = m.trainer_id WHERE m.id = ? UNION SELECT t.user_id FROM module_trainers mt JOIN trainers t ON t.id = mt.trainer_id WHERE mt.module_id = ?',
+            [$mid, $mid]
+        ), 'user_id'));
+        if (!$ids) {
+            $ids = NotificationService::staffWith('content.all');
+        }
+        NotificationService::many($ids, 'grading.pending', 'Copie à corriger', 'Une copie de « ' . $assessment['title'] . ' » attend votre correction.', '/admin/corrections', false);
+    }
+
+    /** Converts a percentage to the assessment's grading scale (for example 14,5/20). */
+    public static function onScale(float $percent, int $scale): string
+    {
+        $v = round($percent * $scale / 100, 2);
+        return rtrim(rtrim(number_format($v, 2, ',', ''), '0'), ',') . '/' . $scale;
     }
 }

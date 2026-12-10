@@ -113,6 +113,7 @@ final class LearningController extends Controller
             $a['best'] = LearningService::bestResult($uid, (int) $a['id']);
             $a['used'] = LearningService::attemptsUsed($uid, (int) $a['id']);
             $a['accessible'] = (bool) LearningService::enrollmentForModule($uid, (int) $a['module_id']);
+            $a['pending'] = (bool) Database::value('SELECT 1 FROM results WHERE user_id = ? AND assessment_id = ? AND status = "pending_review"', [$uid, $a['id']]);
         }
         unset($a);
         $this->view('student/assessments', ['rows' => $rows, 'pageTitle' => 'Évaluations'], 'dashboard');
@@ -129,7 +130,10 @@ final class LearningController extends Controller
         if ($used >= (int) $a['max_attempts'] || ($best && $best['passed'])) {
             $this->redirect('/espace/resultats', $best && $best['passed'] ? 'Évaluation déjà validée.' : 'Nombre maximal de tentatives atteint. Contactez votre formateur.', 'info');
         }
-        $questions = Database::all('SELECT id, body, type FROM questions WHERE assessment_id = ? ORDER BY position', [$a['id']]);
+        if ($msg = $this->closedReason($a, $uid)) {
+            $this->redirect('/espace/evaluations', $msg, 'info');
+        }
+        $questions = Database::all('SELECT id, body, type, points FROM questions WHERE assessment_id = ? ORDER BY position, id', [$a['id']]);
         foreach ($questions as &$q) {
             $q['answers'] = Database::all('SELECT id, body FROM answers WHERE question_id = ? ORDER BY RAND()', [$q['id']]);
         }
@@ -148,6 +152,10 @@ final class LearningController extends Controller
             $this->redirect('/espace/evaluations/' . $a['id'], 'Veuillez démarrer l\'évaluation depuis sa page.', 'error');
         }
         Session::forget('assessment_started_' . $a['id']);
+        // The closing time is enforced with the same tolerance as the duration.
+        if ($a['closes_at'] && now() > date('Y-m-d H:i:s', strtotime($a['closes_at']) + 120)) {
+            $this->redirect('/espace/evaluations', 'L\'évaluation est close depuis le ' . fr_date($a['closes_at'], true) . ' : votre copie n\'a pas pu être enregistrée.', 'error');
+        }
         // A 2 minute tolerance covers network latency; beyond it the attempt is still recorded but flagged late.
         $late = time() - $started > ((int) $a['duration_minutes'] * 60 + 120);
         try {
@@ -155,13 +163,31 @@ final class LearningController extends Controller
         } catch (\RuntimeException $e) {
             $this->redirect('/espace/resultats', $e->getMessage(), 'error');
         }
-        $msg = sprintf('Résultat : %s %% (%s/%s). %s', rtrim(rtrim(number_format($res['percent'], 2, ',', ''), '0'), ','), $res['score'], $res['max'], $res['passed'] ? 'Évaluation validée.' : 'Seuil de ' . $a['pass_mark'] . ' % non atteint.');
+        if ($res['pending']) {
+            $this->redirect('/espace/resultats', 'Copie remise. Vos réponses rédigées sont transmises au formateur : la note vous sera communiquée après correction.' . ($late ? ' Remise hors délai signalée au formateur.' : ''), 'success');
+        }
+        $msg = sprintf('Résultat : %s (%s %%). %s', LearningService::onScale((float) $res['percent'], (int) $a['grading_scale']), rtrim(rtrim(number_format($res['percent'], 2, ',', ''), '0'), ','), $res['passed'] ? 'Évaluation validée.' : 'Seuil de ' . $a['pass_mark'] . ' % non atteint.');
         $this->redirect('/espace/resultats', $msg . ($late ? ' Remise hors délai signalée au formateur.' : ''), $res['passed'] ? 'success' : 'info');
+    }
+
+    /** Why the assessment cannot be started now, or null. */
+    private function closedReason(array $a, int $uid): ?string
+    {
+        if ($a['opens_at'] && $a['opens_at'] > now()) {
+            return 'Cette évaluation ouvrira le ' . fr_date($a['opens_at'], true) . '.';
+        }
+        if ($a['closes_at'] && $a['closes_at'] < now()) {
+            return 'Cette évaluation est close depuis le ' . fr_date($a['closes_at'], true) . '.';
+        }
+        if (Database::value('SELECT 1 FROM results WHERE user_id = ? AND assessment_id = ? AND status = "pending_review"', [$uid, $a['id']])) {
+            return 'Votre copie précédente est en cours de correction : attendez votre note avant une nouvelle tentative.';
+        }
+        return null;
     }
 
     public function results(): void
     {
-        $rows = Database::all('SELECT r.*, a.title, a.pass_mark, a.max_attempts, m.number AS module_number, m.title AS module_title FROM results r JOIN assessments a ON a.id = r.assessment_id JOIN modules m ON m.id = a.module_id WHERE r.user_id = ? ORDER BY r.submitted_at DESC', [Auth::id()]);
+        $rows = Database::all('SELECT r.*, a.title, a.pass_mark, a.max_attempts, a.grading_scale, m.number AS module_number, m.title AS module_title FROM results r JOIN assessments a ON a.id = r.assessment_id JOIN modules m ON m.id = a.module_id WHERE r.user_id = ? ORDER BY r.submitted_at DESC', [Auth::id()]);
         $this->view('student/results', ['rows' => $rows, 'pageTitle' => 'Notes et résultats'], 'dashboard');
     }
 
