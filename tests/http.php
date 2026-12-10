@@ -321,6 +321,17 @@ t('Adoption historisée et sauvegardée', (int) $db('SELECT COUNT(*) FROM conten
 $adoptedTitle = (string) $db('SELECT title FROM courses WHERE id = ?', [$adoptIds[0] ?? 0]);
 $cat = req('GET', '/formations')['body'];
 t('Programme adopté publié sans mention de démonstration', str_contains($cat, e($adoptedTitle)) && !str_contains($cat, 'demo-public'));
+// A real participant enrolled in the adopted programme must never see a demonstration session.
+$rid = App\Core\Database::insert('users', ['role_id' => (int) $db('SELECT id FROM roles WHERE slug = "student"'), 'email' => 'reel@test.local', 'password_hash' => App\Core\Auth::hash('Demo2026Psda'), 'first_name' => 'Awa', 'last_name' => 'Test', 'status' => 'active', 'is_demo' => 0, 'created_at' => date('Y-m-d H:i:s')]);
+App\Core\Database::insert('enrollments', ['user_id' => $rid, 'course_id' => $adoptIds[0] ?? 0, 'status' => 'active', 'started_at' => date('Y-m-d H:i:s'), 'created_at' => date('Y-m-d H:i:s')]);
+$when = (new DateTimeImmutable('+5 days'))->format('Y-m-d 09:00:00');
+foreach ([['Séance fictive de contrôle', 1], ['Séance réelle de contrôle', 0]] as [$title, $demo]) {
+    App\Core\Database::insert('course_sessions', ['course_id' => $adoptIds[0] ?? 0, 'title' => $title, 'kind' => 'in_person', 'starts_at' => $when, 'ends_at' => substr($when, 0, 11) . '12:00:00', 'status' => 'scheduled', 'is_demo' => $demo, 'created_at' => date('Y-m-d H:i:s')]);
+}
+$rj = tempnam(sys_get_temp_dir(), 'rj');
+$login('reel@test.local', $rj);
+$view = req('GET', '/espace/calendrier?mois=' . substr($when, 0, 7), [], $rj)['body'] . req('GET', '/espace', [], $rj)['body'];
+t('Participant réel : séances réelles affichées, séances de démonstration masquées', str_contains($view, 'Séance réelle de contrôle') && !str_contains($view, 'Séance fictive de contrôle'));
 array_map('unlink', glob($root . '/storage/backups/demo-adopt-*.json') ?: []);
 
 echo "\n" . ($failed ? "\033[31m" . count($failed) . " échec(s)\033[0m, " : '') . "$passed réussi(s)\n";

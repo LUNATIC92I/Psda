@@ -205,7 +205,7 @@ final class ResourceController extends Controller
                 }
                 return;
             case 'session':
-                if ($owner['status'] === 'cancelled' || !Database::value('SELECT 1 FROM enrollments WHERE user_id = ? AND course_id = ? AND status IN ("active","completed")', [$uid, $owner['course_id']])) {
+                if ($owner['status'] === 'cancelled' || ((int) $owner['is_demo'] === 1 && (int) (Auth::user()['is_demo'] ?? 0) === 0) || !Database::value('SELECT 1 FROM enrollments WHERE user_id = ? AND course_id = ? AND status IN ("active","completed")', [$uid, $owner['course_id']])) {
                     throw $deny;
                 }
                 return;

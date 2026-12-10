@@ -43,7 +43,7 @@ final class SessionController extends Controller
             's' => $s, 'courses' => Database::all('SELECT id, title, code, is_demo FROM courses WHERE status <> "archived" OR id = ? ORDER BY position', [$s['course_id']]),
             'modules' => Database::all('SELECT id, number, title FROM modules WHERE status <> "archived" OR id = ? ORDER BY number', [(int) $s['module_id']]),
             'trainers' => ProgrammeController::trainers(), 'resources' => ResourceController::listFor('session', (int) $s['id']),
-            'students' => count(NotificationService::studentsOfCourse((int) $s['course_id'])),
+            'students' => count(self::audience($s)),
             'pageTitle' => $s['title'],
         ], 'dashboard');
     }
@@ -152,9 +152,19 @@ final class SessionController extends Controller
         return 'le ' . fr_date($s['starts_at']) . ' de ' . substr($s['starts_at'], 11, 5) . ' à ' . substr($s['ends_at'], 11, 5) . ($s['location'] ? ', ' . $s['location'] : ($s['video_url'] ? ', en ligne' : ''));
     }
 
+    /** Participants concerned: a demonstration session only ever reaches demonstration accounts. */
+    private static function audience(array $s): array
+    {
+        $ids = NotificationService::studentsOfCourse((int) $s['course_id']);
+        if (!(int) ($s['is_demo'] ?? 0) || !$ids) {
+            return $ids;
+        }
+        return array_map('intval', array_column(Database::all('SELECT id FROM users WHERE is_demo = 1 AND id IN (' . implode(',', array_map('intval', $ids)) . ')'), 'id'));
+    }
+
     private function notify(array $s, string $type, string $title, string $body): void
     {
-        NotificationService::many(NotificationService::studentsOfCourse((int) $s['course_id']), $type, $title, $body, '/espace/calendrier?mois=' . substr($s['starts_at'], 0, 7));
+        NotificationService::many(self::audience($s), $type, $title, $body, '/espace/calendrier?mois=' . substr($s['starts_at'], 0, 7));
         if (!empty($s['trainer_user'])) {
             NotificationService::many([(int) $s['trainer_user']], $type, $title, $body, null);
         }

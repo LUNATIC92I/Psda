@@ -34,7 +34,7 @@
     <section class="panel">
       <div class="panel__head"><h2>Prochaines séances</h2></div>
       <ul class="list">
-        <?php foreach ($upcoming as $s): ?><li><span><?php if ($can('sessions.manage')): ?><a href="<?= e(url('/admin/calendrier/' . $s['id'])) ?>"><?= e($s['title']) ?></a><?php else: ?><?= e($s['title']) ?><?php endif; ?><br><span class="small muted"><?= e(SESSION_KINDS[$s['kind']] ?? $s['kind']) ?><?= $s['course'] ? ' · ' . e($s['course']) : '' ?></span></span><span class="small"><?= e(fr_date($s['starts_at'], true)) ?></span></li><?php endforeach; ?>
+        <?php foreach ($upcoming as $s): ?><li><span><?php if ($can('sessions.manage')): ?><a href="<?= e(url('/admin/calendrier/' . $s['id'])) ?>"><?= e($s['title']) ?></a><?php else: ?><?= e($s['title']) ?><?php endif; ?> <?= demo_badge((int) $s['is_demo']) ?><br><span class="small muted"><?= e(SESSION_KINDS[$s['kind']] ?? $s['kind']) ?><?= $s['course'] ? ' · ' . e($s['course']) : '' ?></span></span><span class="small"><?= e(fr_date($s['starts_at'], true)) ?></span></li><?php endforeach; ?>
         <?php if (!$upcoming): ?><li class="muted small">Aucune séance programmée.</li><?php endif; ?>
       </ul>
     </section>

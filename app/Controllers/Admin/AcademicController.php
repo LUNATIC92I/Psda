@@ -41,7 +41,7 @@ final class AcademicController extends Controller
             $c['completeness'] = Completeness::course($c);
         }
         unset($c);
-        $upcoming = Database::all('SELECT s.id, s.title, s.starts_at, s.kind, s.status, c.title AS course FROM course_sessions s LEFT JOIN courses c ON c.id = s.course_id
+        $upcoming = Database::all('SELECT s.id, s.title, s.starts_at, s.kind, s.status, s.is_demo, c.title AS course FROM course_sessions s LEFT JOIN courses c ON c.id = s.course_id
             WHERE s.starts_at >= ? AND s.status <> "cancelled" ORDER BY s.starts_at LIMIT 6', [now()]);
         $this->view('admin/academic', ['k' => $k, 'courses' => $courses, 'upcoming' => $upcoming, 'pageTitle' => 'Pilotage académique'], 'dashboard');
     }

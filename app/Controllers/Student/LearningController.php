@@ -212,10 +212,10 @@ final class LearningController extends Controller
         $events = Database::all(
             'SELECT s.*, m.title AS module_title, CONCAT(u.first_name, " ", u.last_name) AS trainer FROM course_sessions s
              JOIN enrollments e ON e.course_id = s.course_id LEFT JOIN modules m ON m.id = s.module_id LEFT JOIN trainers t ON t.id = s.trainer_id LEFT JOIN users u ON u.id = t.user_id
-             WHERE e.user_id = ? AND e.status IN ("active","completed") AND s.starts_at BETWEEN ? AND ? ORDER BY s.starts_at',
+             WHERE e.user_id = ? AND e.status IN ("active","completed") AND s.starts_at BETWEEN ? AND ?' . demo_sessions_sql() . ' ORDER BY s.starts_at',
             [Auth::id(), $start->format('Y-m-d 00:00:00'), $end->format('Y-m-d 23:59:59')]
         );
-        $upcoming = Database::all('SELECT s.*, m.title AS module_title FROM course_sessions s JOIN enrollments e ON e.course_id = s.course_id LEFT JOIN modules m ON m.id = s.module_id WHERE e.user_id = ? AND e.status IN ("active","completed") AND s.ends_at >= ? ORDER BY s.starts_at LIMIT 8', [Auth::id(), now()]);
+        $upcoming = Database::all('SELECT s.*, m.title AS module_title FROM course_sessions s JOIN enrollments e ON e.course_id = s.course_id LEFT JOIN modules m ON m.id = s.module_id WHERE e.user_id = ? AND e.status IN ("active","completed") AND s.ends_at >= ?' . demo_sessions_sql() . ' ORDER BY s.starts_at LIMIT 8', [Auth::id(), now()]);
         foreach ($upcoming as &$u) {
             $u['resources'] = Database::all('SELECT id, title, url, is_downloadable FROM resources WHERE owner_type = "session" AND owner_id = ? AND kind <> "image" ORDER BY position, id', [$u['id']]);
         }

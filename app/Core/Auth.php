@@ -119,7 +119,7 @@ final class Auth
             return null;
         }
         $u = Database::one(
-            'SELECT u.id, u.email, u.first_name, u.last_name, u.phone, u.status, u.role_id, r.slug AS role_slug, r.name AS role_name
+            'SELECT u.id, u.email, u.first_name, u.last_name, u.phone, u.status, u.role_id, u.is_demo, r.slug AS role_slug, r.name AS role_name
              FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = ? AND u.status = "active"',
             [$uid]
         );

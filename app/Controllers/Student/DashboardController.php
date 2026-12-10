@@ -33,7 +33,7 @@ final class DashboardController extends Controller
         }
         $sub = Database::one('SELECT * FROM subscriptions WHERE user_id = ? ORDER BY id DESC LIMIT 1', [$u['id']]);
         $nextInst = $sub ? Database::one('SELECT * FROM subscription_installments WHERE subscription_id = ? AND status IN ("scheduled","pending","failed") ORDER BY sequence LIMIT 1', [$sub['id']]) : null;
-        $sessions = $main ? Database::all('SELECT * FROM course_sessions WHERE course_id = ? AND starts_at >= ? ORDER BY starts_at LIMIT 4', [$main['course_id'], now()]) : [];
+        $sessions = $main ? Database::all('SELECT * FROM course_sessions s WHERE s.course_id = ? AND s.starts_at >= ?' . demo_sessions_sql() . ' ORDER BY s.starts_at LIMIT 4', [$main['course_id'], now()]) : [];
         $notifications = Database::all('SELECT * FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 4', [$u['id']]);
         $results = Database::all('SELECT r.percent, r.passed, r.submitted_at, a.title FROM results r JOIN assessments a ON a.id = r.assessment_id WHERE r.user_id = ? ORDER BY r.id DESC LIMIT 4', [$u['id']]);
         $this->view('student/dashboard', compact('u', 'profile', 'application', 'enrollments', 'main', 'modules', 'sub', 'nextInst', 'sessions', 'notifications', 'results') + ['pageTitle' => 'Tableau de bord'], 'dashboard');

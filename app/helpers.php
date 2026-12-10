@@ -324,3 +324,12 @@ function legal_missing(): array
     }
     return $out;
 }
+
+/**
+ * Hides demonstration sessions from real participants: their dates are invented and must never reach
+ * a real calendar. Demonstration accounts keep seeing them so the demonstration still works.
+ */
+function demo_sessions_sql(string $alias = 's'): string
+{
+    return (int) (App\Core\Auth::user()['is_demo'] ?? 0) === 1 ? '' : ' AND ' . $alias . '.is_demo = 0';
+}
