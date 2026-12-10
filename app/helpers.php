@@ -333,3 +333,19 @@ function demo_sessions_sql(string $alias = 's'): string
 {
     return (int) (App\Core\Auth::user()['is_demo'] ?? 0) === 1 ? '' : ' AND ' . $alias . '.is_demo = 0';
 }
+
+/**
+ * Split of a module's announced hours between lessons available online and supervised in-person work
+ * (sessions, exercises, assessments). Online time is the sum of the published lessons' durations.
+ * @return array{online: float, onsite: float}
+ */
+function module_hours(int $totalHours, array $lessons): array
+{
+    $online = round(array_sum(array_map(fn ($l) => (int) ($l['duration_minutes'] ?? 0), $lessons)) / 60 * 2) / 2;
+    return ['online' => $online, 'onsite' => max(0, $totalHours - $online)];
+}
+
+function hours_label(float $h): string
+{
+    return str_replace('.', ',', rtrim(rtrim(number_format($h, 1, '.', ''), '0'), '.')) . ' h';
+}

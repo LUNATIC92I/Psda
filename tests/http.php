@@ -206,6 +206,10 @@ $mod = req('GET', "/espace/modules/$mslug", [], $sj)['body'];
 t('Module : chapitres, exercices et textes officiels', str_contains($mod, 'Recueil imprimable') && str_contains($mod, 'chap') && (str_contains($mod, 'legal.un.org') || $mslug !== 'protection-rapprochee'));
 $pub = req('GET', '/formations/' . (string) $db('SELECT slug FROM modules WHERE is_demo = 1 ORDER BY number LIMIT 1'));
 t('Page publique : aucun formateur fictif nommé, chapitres affichés', $pub['status'] === 200 && !preg_match('/KOUASSI|DIALLO|MENSAH/', $pub['body']) && str_contains($pub['body'], 'programme__chap'));
+t('Page publique : répartition en ligne et présentiel', str_contains($pub['body'], 'de cours en ligne') && str_contains($pub['body'], 'en présentiel encadré'));
+$lessonId = (int) $db('SELECT l.id FROM lessons l JOIN modules m ON m.id = l.module_id WHERE m.slug = ? AND l.body LIKE "%<h3>Approfondissement</h3>%" LIMIT 1', [$mslug]);
+$lp = req('GET', "/espace/lecons/$lessonId", [], $sj);
+t('Leçon approfondie affichée au participant', $lp['status'] === 200 && clean($lp['body']) && str_contains($lp['body'], 'Approfondissement') && str_contains($lp['body'], 'Erreurs fréquentes'), (string) $lp['status']);
 
 echo "\nDocuments et images pédagogiques\n";
 $mid = (int) $db('SELECT id FROM modules WHERE slug = ?', [$mslug]);

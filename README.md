@@ -284,8 +284,8 @@ Le détail figure dans [docs/SECURITE.md](docs/SECURITE.md). En résumé :
 ## 8. Tests
 
 ```bash
-php tests/run.php    # 32 tests d'intégration sur la base psda_test (reconstruite à chaque exécution)
-php tests/http.php   # 139 vérifications de bout en bout via le serveur PHP intégré
+php tests/run.php    # 34 tests d'intégration sur la base psda_test (reconstruite à chaque exécution)
+php tests/http.php   # 141 vérifications de bout en bout via le serveur PHP intégré
 ```
 
 **`tests/run.php`** couvre :

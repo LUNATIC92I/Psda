@@ -5,7 +5,9 @@ declare(strict_types=1);
 /*
  * Usage:
  *   php bin/seed.php               reference data only: roles, permissions, super administrator
- *   php bin/seed.php --catalogue   adds the sample programme, flagged DEMO (never presented as official)
+ *   php bin/seed.php --programme   adds the academy programme, flagged DEMO and hidden from the public until the
+ *                                  management adopts it (Données de démonstration). Allowed in production.
+ *   php bin/seed.php --catalogue   same as --programme, but shown on the public site with the « démonstration » mention
  *   php bin/seed.php --demo        sample programme plus demonstration accounts (staff, trainers, a test participant)
  *
  * The real programme of the academy is entered by its team from the administration.
@@ -21,9 +23,11 @@ use App\Core\Env;
 
 Database::connect();
 $demo = in_array('--demo', $argv, true);
-$catalogue = $demo || in_array('--catalogue', $argv, true);
-if ($catalogue && Env::get('APP_ENV') === 'production') {
-    fwrite(STDERR, "The demonstration data cannot be loaded in production.\n");
+$programmeOnly = in_array('--programme', $argv, true);
+$catalogue = $demo || $programmeOnly || in_array('--catalogue', $argv, true);
+$production = Env::get('APP_ENV') === 'production';
+if ($production && ($demo || ($catalogue && !$programmeOnly))) {
+    fwrite(STDERR, "Demonstration accounts cannot be loaded in production. Use --programme to load the programme only.\n");
     exit(1);
 }
 
@@ -140,7 +144,9 @@ if (!$catalogue) {
 // Sample programme, flagged DEMO: it illustrates the platform and is never presented as the official programme.
 // Visible on the public site (always labelled) when first loaded; the super administrator can hide it later.
 $firstLoad = !Database::value('SELECT COUNT(*) FROM courses WHERE is_demo = 1');
-Database::query('INSERT INTO settings (`key`, `value`, updated_at) VALUES ("demo_public", "1", ?) ON DUPLICATE KEY UPDATE `value` = IF(?, "1", `value`)', [$now, $firstLoad ? 1 : 0]);
+// With --programme the programme stays off the public site until the management adopts it.
+$showPublic = $programmeOnly ? '0' : '1';
+Database::query('INSERT INTO settings (`key`, `value`, updated_at) VALUES ("demo_public", ?, ?) ON DUPLICATE KEY UPDATE `value` = IF(?, VALUES(`value`), `value`)', [$showPublic, $now, $firstLoad ? 1 : 0]);
 $cat = require APP_ROOT . '/database/seeds/catalogue.php';
 $moduleIds = [];
 foreach ($cat['modules'] as $num => $m) {
@@ -257,7 +263,38 @@ foreach ($enr['modules'] as $slug => $data) {
         $added++;
     }
 }
-echo "Reference data and sample programme (DEMO) ready" . ($added ? ", $added enrichment(s) applied" : '') . ".\n";
+// In-depth content: an « Approfondissement » section for each course lesson and a complete brief for each exercise.
+// Applied by module slug, whether or not the programme has been adopted, but only to lessons never edited by the academy.
+$depth = array_merge_recursive(
+    require APP_ROOT . '/database/seeds/depth-security-a.php',
+    require APP_ROOT . '/database/seeds/depth-security-b.php',
+    require APP_ROOT . '/database/seeds/depth-protocol.php',
+);
+foreach ($depth as $slug => $parts) {
+    $mid = (int) Database::value('SELECT id FROM modules WHERE slug = ?', [$slug]);
+    if (!$mid) {
+        continue;
+    }
+    foreach ($parts['depth'] ?? [] as $title => $html) {
+        $row = Database::one('SELECT id, body FROM lessons WHERE module_id = ? AND title = ? AND updated_at IS NULL', [$mid, $title]);
+        if (!$row || str_contains((string) $row['body'], '<h3>Approfondissement</h3>')) {
+            continue;
+        }
+        $body = (string) $row['body'];
+        $at = strpos($body, '<aside><h4>À retenir</h4>');
+        $body = $at === false ? $body . $html : substr($body, 0, $at) . $html . substr($body, $at);
+        Database::update('lessons', ['body' => $body], 'id = :id', ['id' => $row['id']]);
+        $added++;
+    }
+    foreach ($parts['practice'] ?? [] as $title => $html) {
+        $row = Database::one('SELECT id, body FROM lessons WHERE module_id = ? AND title = ? AND updated_at IS NULL', [$mid, $title]);
+        if ($row && !str_contains((string) $row['body'], "<h3>Grille d'évaluation</h3>")) {
+            Database::update('lessons', ['body' => $html], 'id = :id', ['id' => $row['id']]);
+            $added++;
+        }
+    }
+}
+echo "Reference data and programme ready" . ($added ? ", $added enrichment(s) applied" : '') . ".\n";
 
 if (!$demo) {
     exit(0);

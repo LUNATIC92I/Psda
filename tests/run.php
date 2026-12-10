@@ -477,5 +477,29 @@ test('Enrichissement idempotent et respectueux des modifications', function () u
     same('Objectifs de l\'académie', Database::value('SELECT objectives FROM courses WHERE slug = "cycle-integre"'));
 });
 
+test('Approfondissements et dossiers d\'exercices appliqués', function () {
+    // The edited lesson of the previous test keeps the academy's text; every other course lesson is deepened.
+    same(30, (int) Database::value('SELECT COUNT(*) FROM lessons WHERE body LIKE "%<h3>Approfondissement</h3>%"'));
+    same(11, (int) Database::value('SELECT COUNT(*) FROM lessons WHERE kind IN ("practical", "case_study") AND body LIKE "%<h3>Livrable attendu</h3>%"'));
+    same(0, (int) Database::value('SELECT COUNT(*) FROM lessons WHERE body LIKE "%<h3>Approfondissement</h3>%<h3>Approfondissement</h3>%"'));
+    foreach (Database::all('SELECT title, body FROM lessons WHERE body LIKE "%<h3>Approfondissement</h3>%"') as $l) {
+        check(strpos($l['body'], '<h3>Approfondissement</h3>') < (strpos($l['body'], '<h4>À retenir</h4>') ?: PHP_INT_MAX), 'section placed before « À retenir » : ' . $l['title']);
+        same(substr_count($l['body'], '<'), substr_count(HtmlSanitizer::clean($l['body']), '<'), 'tags kept by the sanitizer : ' . $l['title']);
+    }
+});
+
+test('Production : programme chargeable, comptes de démonstration refusés', function () use ($root) {
+    $run = function (string $args) use ($root): int {
+        exec('APP_ENV=production ' . escapeshellarg(PHP_BINARY) . ' ' . $root . '/bin/seed.php ' . $args . ' 2>&1', $out, $code);
+        return $code;
+    };
+    check($run('--demo') !== 0, '--demo accepted in production');
+    check($run('--catalogue') !== 0, '--catalogue accepted in production');
+    $lessons = (int) Database::value('SELECT COUNT(*) FROM lessons');
+    same(0, $run('--programme'));
+    same($lessons, (int) Database::value('SELECT COUNT(*) FROM lessons'));
+    same(0, (int) Database::value('SELECT COUNT(*) FROM users WHERE is_demo = 1 AND email LIKE "%@demo.psda.local"'));
+});
+
 echo "\n" . ($failed ? "\033[31m" . count($failed) . " échec(s)\033[0m, " : '') . "$passed réussi(s)\n";
 exit($failed ? 1 : 0);

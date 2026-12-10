@@ -46,6 +46,8 @@ $lines = fn (string $s) => array_filter(array_map('trim', explode("\n", $s)));
     <aside class="module-layout__side">
       <dl class="facts">
         <dt>Durée</dt><dd><?= (int) $m['duration_hours'] ?> heures sur <?= (int) $m['duration_weeks'] ?> semaines</dd>
+        <?php $split = module_hours((int) $m['duration_hours'], $lessons); ?>
+        <?php if ($split['online'] > 0 && $split['onsite'] > 0): ?><dt>Répartition</dt><dd><?= e(hours_label($split['online'])) ?> de cours en ligne<br><?= e(hours_label($split['onsite'])) ?> en présentiel encadré : séances, exercices, mises en situation et évaluations</dd><?php endif; ?>
         <dt>Leçons</dt><dd><?= count($lessons) ?></dd>
         <?php if ($assessments): ?><dt>Évaluations</dt><dd><?php foreach ($assessments as $a): ?><?= e(ASSESSMENT_KINDS[$a['kind']] ?? $a['kind']) ?>, seuil <?= (int) $a['pass_mark'] ?> %<br><?php endforeach; ?></dd><?php endif; ?>
         <?php if ($m['trainer_name']): ?><dt>Responsable</dt><dd><a href="<?= e(url('/formateurs/' . $m['trainer_slug'])) ?>"><?= e($m['trainer_name']) ?></a><br><span class="small muted"><?= e($m['trainer_title']) ?></span></dd><?php endif; ?>

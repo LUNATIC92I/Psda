@@ -77,16 +77,22 @@ du serveur, qui ont priorité sur le fichier. Ils ne doivent jamais apparaître 
 
 ```bash
 php bin/migrate.php
-php bin/seed.php           # rôles, permissions et super administrateur uniquement
-# php bin/seed.php --catalogue   (facultatif) programme d'exemple marqué DÉMO, à remplacer par le programme réel
+php bin/seed.php               # rôles, permissions et super administrateur uniquement
+php bin/seed.php --programme   # (facultatif) programme pédagogique : 3 formations, 6 modules, 42 leçons, 12 évaluations
 ```
+
+Le programme chargé par `--programme` reste marqué DÉMO et **masqué du site public** jusqu'à ce que la direction
+le relise puis l'adopte depuis **Données de démonstration › Adopter comme programme officiel**. Relancer la même
+commande après une mise à jour applique les nouveaux contenus aux seules leçons que l'académie n'a jamais
+modifiées : un texte retouché par l'équipe pédagogique n'est jamais écrasé.
 
 Connectez-vous ensuite avec le compte super administrateur et changez son mot de passe via « Mot de passe oublié ».
 Créez les comptes du personnel depuis **Comptes et rôles**, les fiches du personnel depuis **Personnel
 administratif** et les formateurs depuis **Formateurs**. Le [guide d'administration](ADMINISTRATION.md) décrit
 chaque rubrique.
 
-> `bin/seed.php --demo` et `bin/migrate.php --fresh` sont refusés lorsque `APP_ENV=production`.
+> `bin/seed.php --demo`, `bin/seed.php --catalogue` et `bin/migrate.php --fresh` sont refusés lorsque
+> `APP_ENV=production`. Seul `--programme` y est autorisé : il ne crée aucun compte de démonstration.
 
 ## 6. Serveur web
 

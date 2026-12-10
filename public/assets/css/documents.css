@@ -105,6 +105,7 @@ body { margin: 0; background: #d9d4c8; font-family: "Times New Roman", Times, se
 .book-body th { background: #f1ece1; }
 .book-body aside { border: 1px solid #e0d3b8; background: #faf6ee; padding: 3mm 5mm; margin: 4mm 0; break-inside: avoid; border-radius: 3px; }
 .book-body aside h4 { margin: 0 0 2mm; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--bronze); }
+.book-body > h4 { font-size: 14px; font-weight: 700; margin: 4mm 0 1.5mm; color: var(--ink); break-after: avoid; }
 .book-body aside ul, .book-body aside ol { margin: 0; padding-left: 5mm; }
 .book-body blockquote { border-left: 3px solid var(--bronze); margin: 4mm 0; padding-left: 5mm; font-style: italic; }
 .book-body img { max-width: 100%; height: auto; }
