@@ -183,7 +183,8 @@ environnement de production, mode débogage, HTTPS, clés CinetPay, envoi des e-
 et comptes de démonstration, formations publiées, dates, formateurs réels, séances planifiées et cohérence des
 volumes horaires des unités. Chaque point est lu dans la configuration ou la base ; les clés et mots de passe
 ne sont jamais affichés, seule leur présence est vérifiée. La page ne modifie rien : chaque point renvoie vers
-la rubrique où le régler, ou indique qu'il se règle dans le fichier `.env` du serveur.
+la rubrique où le régler, ou indique qu'il se règle dans le fichier `.env` du serveur. La même liste s'obtient
+sur le serveur avec `php bin/check.php`.
 
 ## 11. Notifications automatiques
 

@@ -88,6 +88,25 @@ modifiées : un texte retouché par l'équipe pédagogique n'est jamais écrasé
 elle ajoute aussi le module 7 en tête du cycle intégré (tant que ce cycle n'a pas été adopté) et corrige les
 valeurs d'origine du cycle (408 h, unité CI-UE2 à 60 h) qui n'ont pas été modifiées depuis.
 
+Si la direction a déjà relu et approuvé ce programme, chargez-le et adoptez-le en une seule commande. Cette commande produit le
+même résultat que le bouton « Adopter » : sauvegarde JSON préalable, transaction unique, entrée dans le journal
+d'audit. Le catalogue public est alors en ligne :
+
+```bash
+php bin/seed.php --programme --adopt
+```
+
+### Liste de contrôle
+
+```bash
+php bin/check.php
+```
+
+Cette commande affiche les points à régler avant l'ouverture : production, débogage, HTTPS, paiements, e-mails,
+identité légale, contenus de démonstration, formations publiées, dates, formateurs et séances. C'est la même
+liste que **Administration › Mise en service**. Les clés et mots de passe ne sont jamais affichés. La commande
+se termine en erreur (code 1) tant qu'un point bloquant subsiste.
+
 Connectez-vous ensuite avec le compte super administrateur et changez son mot de passe via « Mot de passe oublié ».
 Créez les comptes du personnel depuis **Comptes et rôles**, les fiches du personnel depuis **Personnel
 administratif** et les formateurs depuis **Formateurs**. Le [guide d'administration](ADMINISTRATION.md) décrit
@@ -168,6 +187,7 @@ Testez la restauration au moins une fois par trimestre sur un serveur distinct.
 
 ## 10. Vérifications après mise en ligne
 
+- [ ] `php bin/check.php` ne signale plus aucun point « À RÉGLER ».
 - [ ] `https://…/.env`, `https://…/storage/` et `https://…/app/` renvoient 403 ou 404.
 - [ ] La page d'accueil renvoie les en-têtes `Content-Security-Policy` et `Strict-Transport-Security`.
 - [ ] Une candidature de test reçoit son e-mail de confirmation.

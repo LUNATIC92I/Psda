@@ -9,6 +9,10 @@ declare(strict_types=1);
  *                                  management adopts it (Données de démonstration). Allowed in production.
  *   php bin/seed.php --catalogue   same as --programme, but shown on the public site with the « démonstration » mention
  *   php bin/seed.php --demo        sample programme plus demonstration accounts (staff, trainers, a test participant)
+ *   php bin/seed.php --programme --adopt
+ *                                  loads the programme and adopts it at once as the academy's official programme,
+ *                                  as Données de démonstration › Adopter would (JSON backup first, one transaction).
+ *                                  For an academy that has already reviewed and approved this programme.
  *
  * The real programme of the academy is entered by its team from the administration.
  *
@@ -26,6 +30,11 @@ $demo = in_array('--demo', $argv, true);
 $programmeOnly = in_array('--programme', $argv, true);
 $catalogue = $demo || $programmeOnly || in_array('--catalogue', $argv, true);
 $production = Env::get('APP_ENV') === 'production';
+$adopt = in_array('--adopt', $argv, true);
+if ($adopt && ($demo || !$catalogue)) {
+    fwrite(STDERR, "--adopt goes with --programme (or --catalogue), never with --demo.\n");
+    exit(1);
+}
 if ($production && ($demo || ($catalogue && !$programmeOnly))) {
     fwrite(STDERR, "Demonstration accounts cannot be loaded in production. Use --programme to load the programme only.\n");
     exit(1);
@@ -344,6 +353,13 @@ foreach ($depth as $slug => $parts) {
     }
 }
 echo "Reference data and programme ready" . ($added ? ", $added enrichment(s) applied" : '') . ".\n";
+if ($adopt) {
+    $result = App\Services\ProgrammeAdoption::adopt();
+    Database::query('UPDATE settings SET `value` = "0", updated_at = ? WHERE `key` = "demo_public"', [$now]);
+    echo $result
+        ? "Programme adopted as the academy's official programme: {$result['courses']} formation(s), {$result['modules']} module(s). Backup: storage/backups/{$result['backup']}.\n"
+        : "Nothing left to adopt: the programme is already official.\n";
+}
 
 if (!$demo) {
     exit(0);

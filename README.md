@@ -226,7 +226,7 @@ app/
   Support/      HtmlSanitizer, XlsxWriter
   Views/        layouts, partials, public, auth, student, admin, documents, errors
   routes.php    Toutes les routes avec leurs middlewares et permissions
-bin/            migrate.php, seed.php, cron.php, backup.sh, tools/plates.py
+bin/            migrate.php, seed.php, check.php, cron.php, backup.sh, tools/plates.py
 database/       migrations/001_core_schema.sql, seeds/catalogue.php
 public/         index.php (seul point d'entrée PHP), assets (css, js, vendor, img), .htaccess
 storage/        logs, mail (pilote « log »), uploads (pièces justificatives, hors web), cache
@@ -286,7 +286,7 @@ Le détail figure dans [docs/SECURITE.md](docs/SECURITE.md). En résumé :
 ## 8. Tests
 
 ```bash
-php tests/run.php    # 35 tests d'intégration sur la base psda_test (reconstruite à chaque exécution)
+php tests/run.php    # 36 tests d'intégration sur la base psda_test (reconstruite à chaque exécution)
 php tests/http.php   # 149 vérifications de bout en bout via le serveur PHP intégré
 ```
 

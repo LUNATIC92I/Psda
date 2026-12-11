@@ -532,5 +532,27 @@ test('Production : programme chargeable, comptes de démonstration refusés', fu
     same(0, (int) Database::value('SELECT COUNT(*) FROM users WHERE is_demo = 1 AND email LIKE "%@demo.psda.local"'));
 });
 
+test('Mise en service : adoption en une commande et liste de contrôle', function () use ($root) {
+    $cmd = fn (string $script, string $args = '') => [exec('APP_ENV=production ' . escapeshellarg(PHP_BINARY) . ' ' . $root . '/bin/' . $script . ' ' . $args . ' 2>&1', $out, $code), $code, implode("\n", $out)];
+    check($cmd('seed.php', '--adopt')[1] !== 0, '--adopt accepted without --programme');
+    check($cmd('seed.php', '--demo --adopt')[1] !== 0, '--adopt accepted with --demo');
+    [, $code, $out] = $cmd('check.php');
+    same(1, $code);
+    check(str_contains($out, '[À VÉRIFIER] Programme officiel'), $out);
+    [, $code, $out] = $cmd('seed.php', '--programme --adopt');
+    same(0, $code, $out);
+    same(0, (int) Database::value('SELECT COUNT(*) FROM courses WHERE is_demo = 1 AND status <> "archived"'));
+    same(0, (int) Database::value('SELECT COUNT(*) FROM modules m JOIN course_modules cm ON cm.module_id = m.id WHERE m.is_demo = 1'));
+    same('0', Database::value('SELECT `value` FROM settings WHERE `key` = "demo_public"'));
+    same(1, (int) Database::value('SELECT COUNT(*) FROM audit_logs WHERE action = "demo.adopted"'));
+    // Running it again changes nothing, and the checklist now reports the programme as official.
+    [, $code, $out] = $cmd('seed.php', '--programme --adopt');
+    same(0, $code);
+    check(str_contains($out, 'Nothing left to adopt'), $out);
+    [, , $out] = $cmd('check.php');
+    check(str_contains($out, '[PRÊT]      Programme officiel') && str_contains($out, '[PRÊT]      Formations publiées'), $out);
+    check(!str_contains($out, 'test-secret'), 'secret printed');
+});
+
 echo "\n" . ($failed ? "\033[31m" . count($failed) . " échec(s)\033[0m, " : '') . "$passed réussi(s)\n";
 exit($failed ? 1 : 0);
