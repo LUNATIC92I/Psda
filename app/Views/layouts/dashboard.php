@@ -44,6 +44,7 @@ $nav = $isStudent ? [
     ['Rapports', '/admin/rapports', 'fa-solid fa-chart-line', 'reports.view'],
     ['Notifications', '/admin/notifications', 'fa-regular fa-bell', 'notifications.send'],
     ['Mise en service', '/admin/mise-en-service', 'fa-solid fa-clipboard-check', 'institution.manage'],
+    ['Attestations de fondateur', '/admin/attestations', 'fa-solid fa-feather-pointed', 'institution.manage'],
     ['Identité de l\'établissement', '/admin/etablissement', 'fa-solid fa-landmark', 'institution.manage'],
     ['Données de démonstration', '/admin/demo', 'fa-solid fa-flask', 'demo.manage'],
     ['Journal d\'audit', '/admin/journal', 'fa-solid fa-list-check', 'audit.view'],

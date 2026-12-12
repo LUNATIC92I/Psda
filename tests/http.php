@@ -246,6 +246,23 @@ req('POST', "/admin/ressources/$resId/supprimer", ['_csrf' => $tok, 'back' => '/
 t('Document retiré', (int) $db('SELECT COUNT(*) FROM resources WHERE id = ?', [$resId]) === 0);
 @unlink($png);
 
+echo "\nAttestations de fondateur\n";
+$tok = token(req('GET', '/admin/attestations', [], $aj)['body']);
+$before = (int) $db('SELECT COUNT(*) FROM founder_attestations');
+req('POST', '/admin/attestations', ['_csrf' => $tok, 'holder_name' => 'Titulaire Test', 'quality' => 'Président', 'signatory_name' => 'Signataire Test', 'signatory_role' => 'Directeur général'], $aj);
+req('POST', '/admin/attestations', ['_csrf' => $tok, 'holder_name' => 'Titulaire Test', 'quality' => 'Fondateur', 'founded_on' => '2999-01-01', 'signatory_name' => 'Signataire Test', 'signatory_role' => 'Directeur général'], $aj);
+t('Qualité hors liste ou date future refusées', (int) $db('SELECT COUNT(*) FROM founder_attestations') === $before);
+$r = req('POST', '/admin/attestations', ['_csrf' => $tok, 'holder_name' => 'Titulaire Test', 'quality' => 'Fondateur', 'founded_on' => '2025-03-01', 'signatory_name' => 'Signataire Test', 'signatory_role' => 'Directeur général'], $aj);
+$fa = App\Core\Database::one('SELECT * FROM founder_attestations ORDER BY id DESC LIMIT 1');
+$doc = req('GET', '/admin/attestations/' . $fa['id'], [], $aj);
+t('Attestation délivrée, document sans mention de formation suivie', $r['status'] === 302 && $fa['holder_name'] === 'Titulaire Test' && $doc['status'] === 200 && clean($doc['body'])
+    && str_contains($doc['body'], 'Attestation de qualité de fondateur') && str_contains($doc['body'], "n'atteste d'aucune formation suivie") && !str_contains($doc['body'], 'a suivi avec assiduité'));
+$v = req('GET', '/verification/' . $fa['verification_code']);
+t('Attestation vérifiable publiquement', $v['status'] === 200 && str_contains($v['body'], 'Attestation authentique') && str_contains($v['body'], 'Titulaire Test'));
+t('Attestations réservées à la direction', req('GET', '/admin/attestations', [], $dj)['status'] === 403 && req('GET', '/admin/attestations/' . $fa['id'], [], $sj)['status'] !== 200);
+req('POST', '/admin/attestations/' . $fa['id'] . '/revoquer', ['_csrf' => $tok, 'reason' => 'Erreur de saisie'], $aj);
+t('Attestation révoquée affichée comme telle', str_contains(req('GET', '/verification/' . $fa['number'])['body'], 'Attestation révoquée'));
+
 echo "\nTronc commun\n";
 $r = req('GET', '/formations/cadre-juridique-deontologie-communication');
 t('Module VII public, présenté comme tronc commun', $r['status'] === 200 && clean($r['body']) && str_contains($r['body'], 'Module VII') && str_contains($r['body'], 'Tronc commun des deux départements'));

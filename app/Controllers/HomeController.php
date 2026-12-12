@@ -102,7 +102,8 @@ final class HomeController extends Controller
     {
         $code = strtoupper($code);
         $cert = Database::one('SELECT * FROM certificates WHERE verification_code = ? OR number = ?', [$code, $code]);
-        \App\Core\Audit::log('certificate.verified', 'certificate', $cert['id'] ?? null, ['code' => mb_substr($code, 0, 40), 'found' => (bool) $cert]);
-        $this->view('public/verify', ['cert' => $cert, 'searched' => true, 'code' => $code, 'pageTitle' => 'Vérification d\'un certificat']);
+        $att = $cert ? null : Database::one('SELECT * FROM founder_attestations WHERE verification_code = ? OR number = ?', [$code, $code]);
+        \App\Core\Audit::log('certificate.verified', $att ? 'founder_attestation' : 'certificate', $cert['id'] ?? $att['id'] ?? null, ['code' => mb_substr($code, 0, 40), 'found' => (bool) ($cert ?: $att)]);
+        $this->view('public/verify', ['cert' => $cert, 'att' => $att, 'searched' => true, 'code' => $code, 'pageTitle' => 'Vérification d\'un certificat']);
     }
 }

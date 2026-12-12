@@ -88,6 +88,10 @@ $router->get('/admin/etudiants/{id}', [Admin\StudentController::class, 'show'], 
 $router->post('/admin/etudiants/{id}/statut', [Admin\StudentController::class, 'toggle'], ['staff', 'perm:students.manage']);
 $router->get('/admin/etablissement', [Admin\InstitutionController::class, 'index'], ['staff', 'perm:institution.manage']);
 $router->post('/admin/etablissement', [Admin\InstitutionController::class, 'update'], ['staff', 'perm:institution.manage']);
+$router->get('/admin/attestations', [Admin\AttestationController::class, 'index'], ['staff', 'perm:institution.manage']);
+$router->post('/admin/attestations', [Admin\AttestationController::class, 'store'], ['staff', 'perm:institution.manage']);
+$router->get('/admin/attestations/{id}', [Admin\AttestationController::class, 'show'], ['staff', 'perm:institution.manage']);
+$router->post('/admin/attestations/{id}/revoquer', [Admin\AttestationController::class, 'revoke'], ['staff', 'perm:institution.manage']);
 $router->get('/admin/mise-en-service', [Admin\ReadinessController::class, 'index'], ['staff', 'perm:institution.manage']);
 $router->get('/admin/demo', [Admin\DemoController::class, 'index'], ['staff', 'perm:demo.manage']);
 $router->post('/admin/demo/adopter', [Admin\DemoController::class, 'adopt'], ['staff', 'perm:demo.manage']);

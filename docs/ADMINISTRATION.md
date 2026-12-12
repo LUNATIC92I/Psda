@@ -176,6 +176,14 @@ capital, les numéros RCCM et NIF, l'agrément, le siège, les contacts, le dire
 l'hébergeur. Ces informations alimentent les mentions légales, le pied de page et l'en-tête des factures.
 Les champs vides ne sont jamais affichés au public ; la page signale ceux qui restent obligatoires.
 
+### Attestations de fondateur
+
+La rubrique **Attestations de fondateur** (même droit) délivre une attestation de la qualité de fondateur,
+fondatrice, cofondateur ou cofondatrice de l'académie. Elle porte un numéro, un QR code et apparaît comme
+« Attestation authentique » sur la page publique de vérification ; elle peut être révoquée avec un motif.
+Elle établit une qualité au sein de l'académie et n'atteste d'aucune formation suivie : elle ne remplace pas
+un certificat de formation, qui n'est délivré qu'à l'issue d'un parcours validé.
+
 ### Mise en service
 
 La rubrique **Mise en service** (même droit) rassemble les contrôles à faire avant l'ouverture au public :

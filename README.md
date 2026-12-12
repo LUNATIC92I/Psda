@@ -53,7 +53,7 @@ mysql -u root -p -e "CREATE DATABASE psda CHARACTER SET utf8mb4 COLLATE utf8mb4_
   CREATE USER 'psda'@'localhost' IDENTIFIED BY 'mot-de-passe';
   GRANT ALL ON psda.* TO 'psda'@'localhost';"
 
-php bin/migrate.php                       # crée les 41 tables
+php bin/migrate.php                       # crée les 42 tables
 php bin/seed.php --demo                   # rôles, catalogue, comptes et données de démonstration
 php -d upload_max_filesize=6M -d post_max_size=26M -S 127.0.0.1:8000 -t public server.php
 ```
@@ -144,6 +144,7 @@ Les menus et les actions sont filtrés selon les permissions de chaque rôle. Le
 | Rapports, exports, notifications | Rapports imprimables, CSV et Excel, messages ciblés |
 | Données de démonstration | Inventaire, visibilité publique, adoption comme programme officiel, archivage, désactivation, suppression avec sauvegarde |
 | Identité de l'établissement | Forme juridique, RCCM, NIF, siège, contacts, directeur de la publication, hébergeur |
+| Attestations de fondateur | Attestation de la qualité de fondateur, vérifiable en ligne, distincte des certificats de formation |
 | Mise en service | Liste de contrôle avant ouverture : configuration, identité légale, démonstration, programme, calendrier |
 | Journal d'audit | Toutes les actions sensibles du personnel |
 
@@ -243,7 +244,8 @@ rendue dans son gabarit.
 
 Le schéma se trouve dans [`database/migrations`](database/migrations) : `001_core_schema.sql`, puis
 `002_academic_management.sql` pour la gestion académique, puis `003_course_module_units.sql`
-(unité d'enseignement choisie pour chaque module dans chaque formation).
+(unité d'enseignement choisie pour chaque module dans chaque formation), puis `004_founder_attestations.sql`
+(attestations de qualité de fondateur).
 Il est en InnoDB, en utf8mb4, avec des clés étrangères et des index.
 
 | Domaine | Tables |
@@ -255,7 +257,7 @@ Il est en InnoDB, en utf8mb4, avec des clés étrangères et des index.
 | Admissions | `applications`, `application_documents`, `enrollments` |
 | Apprentissage | `lesson_progress`, `assessments`, `questions`, `answers`, `results` |
 | Facturation | `subscriptions`, `subscription_installments`, `payment_methods`, `payment_mandates`, `transactions`, `invoices`, `refunds`, `payment_webhooks` |
-| Certification | `certificates` |
+| Certification | `certificates`, `founder_attestations` |
 | Plateforme | `notifications`, `audit_logs`, `settings` |
 
 ## 7. Sécurité
@@ -287,7 +289,7 @@ Le détail figure dans [docs/SECURITE.md](docs/SECURITE.md). En résumé :
 
 ```bash
 php tests/run.php    # 36 tests d'intégration sur la base psda_test (reconstruite à chaque exécution)
-php tests/http.php   # 149 vérifications de bout en bout via le serveur PHP intégré
+php tests/http.php   # 154 vérifications de bout en bout via le serveur PHP intégré
 ```
 
 **`tests/run.php`** couvre :
